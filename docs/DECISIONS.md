@@ -1623,3 +1623,53 @@ The replay queued "Chapter two: HRV and Breathing" as `added_detail` because the
 words constantly, so this will recur. Fix: `lib/organizer/numbers.ts` treats one–twenty (and
 first–tenth) in the source as verifying their digits. Deterministic, still never accepts a number the
 user did not say. Small; goes in the next slice.
+
+### 2026-12-16 — P1 Re-plan: a beta for 100–300 people; the GTM10 freeze is lifted
+The watched tester (GTM10) never happened and work stalled for two months. Sahil re-grilled the
+product and chose to build toward a beta instead. Plan: `docs/beta-spec.md`. Process is cut to a
+one-page spec plus CI until there are five users; postponed ideas live in `docs/future-ideas.md`.
+
+### 2026-12-16 — P2 Positioning: the memory layer after capture
+The pitch is what happens after capture: "say it once, it comes back when it matters". Front of the
+product is Today (resurfacing and meeting prep), not the recorder. First segment: creators. **Why:**
+every interviewee's pain was never going back to notes; the satisfied ones get things handed back.
+
+### 2026-12-16 — P3 Meeting recording in the app, phone in pocket; no meeting bot
+Thought / Meeting switch on the capture sheet, live transcript, type while it listens. Speaker names
+from calendar attendees plus one tap; with no event, ask who and what it was about. No voice
+fingerprints (biometric under UK GDPR).
+
+### 2026-12-16 — P4 Android first, as a native app; laptop stays the web app
+Sahil uses a OnePlus Android phone and a Windows laptop. Recording with the screen off needs a native
+foreground service, so the phone app is Expo / React Native (iPhone later from the same code). The
+existing Next.js app serves the laptop. TestFlight and Sign in with Apple wait for an iPhone.
+
+### 2026-12-16 — P5 Google Calendar first, propose-then-approve
+Read for meeting prep; write only as a proposal the user approves. Follow-ups only for what was not
+said (who, email, invite, time).
+
+### 2026-12-16 — P6 Sign in with Google (settles GTM9)
+Replaces the pasted per-user token. Apple sign-in arrives with the iPhone app.
+
+### 2026-12-16 — P7 Notes are rich and editable; the original never changes
+Headings, bold, italic, underline, lists, highlight colours, five writing styles, Copy at the top,
+"In short" only on long notes, source and linked items at the bottom. Default storage: Markdown plus a
+small set of marks and a per-note style (open in the spec).
+
+### 2026-12-16 — P8 YouTube links shared into Mynd are in the beta
+Via Android's Share menu, with title and thumbnail. Other links, screenshots, Apple Notes import and the
+Claude / ChatGPT connector are post-beta.
+
+### 2026-12-16 — P9 Look A and logo E
+Look A: ink #17161C, violet #5B3FC4, green #1F7A4D on #F6F5F2; refresh later. Logo E: the white ring
+holding a gold dot is the app icon, "my·nd" with a gold dot is the name. Supersedes the "plain white"
+baseline in GTM10.
+
+### 2026-12-16 — P10 Free beta; test willingness to pay at £5–8/month around week 4
+
+### 2026-12-16 — P11 Beta growth: waitlist, outreach list, faceless build-in-public
+Landing page with waitlist goes up once Android capture works. Posts show the product, not Sahil.
+
+### 2026-12-16 — P12 Repaired the lockfile and the spend-guard test fixture
+`npm ci` failed (lockfile out of sync) and `lib/model/model.test.ts` used the pre-OG split schema. Both
+fixed; every offline check passes.

@@ -3,9 +3,10 @@
 The 30-second version. Rewritten at the end of each session. `DECISIONS.md` is the full
 history (140+ dated entries); this page is just the picture.
 
-**Last updated:** 2026-09-30. **All five paths are working, live.** Scope is frozen (GTM10): make notes
-readable (slice 7), then watch one real person use Mynd for twenty minutes. Nothing else until then.
-Standing judgement from daily use: **Ask is good; organisation is the weak half.**
+**Last updated:** 2026-12-16. **Re-planned for a beta (P1–P12).** The GTM10 freeze is lifted: the watched
+tester never happened, and the goal is now 100–300 beta users on Android and laptop. The plan is
+`docs/beta-spec.md`; what waits is `docs/future-ideas.md`. Standing judgement from daily use is unchanged:
+**Ask is good but hard to read; organisation is the weak half; the UI needs the redesign.**
 
 **Live URL:** https://mynd-production-c3eb.up.railway.app — phone and laptop, any network, laptop
 closed. Installable to the home screen. Railway redeploys on every push to `main`; builds run
@@ -28,18 +29,16 @@ Nothing needs a terminal any more. Dictate, and it files itself.
 ## Slices
 
 Done: **1** schema · **2** capture · **3a**/**3a.1** split, proven lossless in code · **3b**/**3b.1**/
-**3b.2** route and write · **deploy** · **4** the screens · **3c**/**3c.1** the cron · **5**/**5.1** Ask.
+**3b.2** route and write · **deploy** · **4** the screens · **3c**/**3c.1** the cron · **5**/**5.1** Ask ·
+**7** readable notes (B16) · **7.1** organiser stops fragmenting, to-do view (B20).
 
-Done: **7** readable notes (B16, merged 2026-10-10).
-Done: **7.1** — the organiser stops fragmenting (OG1–OG7), Learning folder, to-do view (B20, merged
-2026-10-11). Next small fix: number words verify digits (OG8). Then, per GTM14: a slight UI pass, then
-the tester.
-Then: **the first watched session** (`docs/first-five.md` §0) — one heavy capturer, not a developer, in
-their own deployment with folders written for them (GTM11, GTM12).
-After, re-cut from that session's evidence: accounts (8), the organiser-quality pass (RC1–RC7),
-instant capture, archive (GTM13), the grader. Slice 6 still needs its live manual check.
-Parked by GTM10: framework prompt overhaul, multi-platform, share-links, switchable structures.
-Git: work on feature branches; a push to `main` deploys.
+**Next: the beta, in `docs/beta-spec.md` order — B0 first** (confirm live models answer, Ask formatting,
+OG8, CI). Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
+Git: work on feature branches; a push to `main` deploys. CI runs the offline checks on every push.
+
+**Risk to check first:** `ORGANIZE_MODEL` / `ANSWER_MODEL` and the prices in `lib/model/cost.ts` date
+from September; if a model was retired, organise and Ask fail on the live site. Check the Railway logs
+and the latest `organize_runs`.
 
 ## Turning outward (2026-09-28)
 
