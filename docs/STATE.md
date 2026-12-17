@@ -40,12 +40,20 @@ need the production token, so Sahil does those by hand. B0 on staging: OG8 done;
 short Markdown with numbered source chips and no cost; `ANSWER_MODEL` answers live. **Still open in B0:**
 the organise models (`ORGANIZE_MODEL`, route) are unchecked live — staging has no cron, so run one
 `npm run organize -- --dry` against staging — then merge to `main`.
+**B9 (landing page + waitlist) is on staging at `/join`**; its table still needs migrating (Final walk-through below).
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
 Git: work on feature branches; a push to `main` deploys. CI runs the offline checks on every push.
 
 **Risk to check first:** `ORGANIZE_MODEL` / `ANSWER_MODEL` and the prices in `lib/model/cost.ts` date
 from September; if a model was retired, organise and Ask fail on the live site. Check the Railway logs
 and the latest `organize_runs`.
+
+## Final walk-through (things only Sahil can do, collected for one sitting)
+
+- **B9 waitlist table.** Run `npm run db:migrate` against the **staging** database (runbook in
+  `docs/staging.md`), then against production when B9 merges to `main`. Until then a sign-up on that
+  site shows "Something went wrong on our side"; the page itself works. Check: sign up on
+  `/join`, then `SELECT count(*) FROM waitlist;` is 1.
 
 ## Turning outward (2026-09-28)
 
