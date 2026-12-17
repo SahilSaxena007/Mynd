@@ -48,7 +48,12 @@ merges to `main` until Sahil's final walk-through.
 - Staging check 3: the production token does not unlock staging, and the staging token does not unlock
   production; the staging test capture is not in production's Captures.
 - Confirm the first organise run on staging succeeds (split and route models live).
+- **B9 waitlist table:** run `npm run db:migrate` against the staging database (runbook in
+  `docs/staging.md`), and against production when B9 reaches `main`. Until then a sign-up on that site
+  shows "Something went wrong on our side"; the page itself works. Check: sign up on `/join`, then
+  `SELECT count(*) FROM waitlist;` is 1.
 
+**B9 (landing page + waitlist) is on staging at `/join`**; its table still needs migrating (walk-through above).
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
 Git: work on feature branches; a push to `main` deploys. CI runs the offline checks on every push.
 
