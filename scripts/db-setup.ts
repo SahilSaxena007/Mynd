@@ -2,11 +2,14 @@ import { loadEnvConfig } from "@next/env";
 import { closeDb } from "../lib/db/client";
 import { migrate } from "../lib/db/migrate";
 import { seed } from "../lib/db/seed";
+import { describeDatabaseTarget } from "../lib/app-env";
 
 async function main() {
   loadEnvConfig(process.cwd());
   try {
     const action = process.argv[2];
+    // Say which database before touching it: staging and production differ only by DATABASE_URL.
+    console.log(`Target database: ${describeDatabaseTarget(process.env.DATABASE_URL)}`);
     if (action === "migrate") console.log(`PASS: Schema ${await migrate()}.`);
     else if (action === "seed") {
       const folders = await seed();

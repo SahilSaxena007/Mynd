@@ -47,6 +47,9 @@ All SQL stays in `lib/db/`. There is no ORM.
 
 ## Deploy
 
+Staging: a second Railway environment with its own database deploys from the `staging`
+branch; production deploys from `main`. Setup and rules: [docs/staging.md](docs/staging.md).
+
 The repository configuration for Railway is in `railway.json`: build with
 `npm ci && npm run build`, start with `npm start`, and check `/api/health`.
 Node.js must be 20.9 or newer. The health endpoint is unauthenticated and returns
