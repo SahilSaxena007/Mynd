@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { Pool } from "pg";
 import type { Folder, Note, QuickCall, Rule } from "./types";
+import { CHECK_OWNER } from "./owner";
 
 export const checkId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -26,8 +27,21 @@ export function quickCallsCheckDatabase() {
     events.push(text);
     if (failAt && text.startsWith(failAt)) { failAt = ""; throw new Error("Injected write failure"); }
     const rows = (items: unknown[]) => ({ rows: structuredClone(items), rowCount: items.length });
+    // Routes authenticate first: the legacy token resolves to the check owner.
+    if (text.endsWith("FROM users WHERE legacy_owner")) {
+      return rows([{ id: CHECK_OWNER, email: null, name: null, legacyOwner: true, testUser: false }]);
+    }
+    // B1: every statement here touches a user-owned table and must be scoped to the check owner.
+    if (text.includes("owner_id") ? !values.includes(CHECK_OWNER) : !text.startsWith("INSERT INTO note_sources ")) {
+      throw new Error(`Unscoped statement in Quick Calls check: ${text}`);
+    }
+    // linkNoteToCapture checks both ends belong to the owner before linking.
+    if (text.startsWith("SELECT EXISTS (SELECT 1 FROM notes WHERE id = $1 AND owner_id = $3)")) {
+      assert.ok(inTransaction && locked!.size);
+      return rows([{ ok: state.notes.some((entry) => entry.id === values[0]) }]);
+    }
     if (text.startsWith("INSERT INTO quick_calls ")) {
-      assert.match(text, /\(capture_id, topic, item_text, options, reason, subject\) VALUES \(\$1, \$2, \$3, \$4::jsonb, \$5, \$6\)/);
+      assert.match(text, /\(capture_id, topic, item_text, options, reason, subject, owner_id\) SELECT \$1, \$2, \$3, \$4::jsonb, \$5, \$6, \$7 WHERE EXISTS \(SELECT 1 FROM captures WHERE id = \$1 AND owner_id = \$7\)/);
       const fresh: QuickCall = { ...call, id: checkId(nextId++), captureId: String(values[0]),
         topic: String(values[1]), itemText: String(values[2]), options: JSON.parse(String(values[3])),
         reason: values[4] as QuickCall["reason"], subject: String(values[5]) };
@@ -41,7 +55,7 @@ export function quickCallsCheckDatabase() {
         locked!.add(String(values[0]));
         return rows(state.calls.filter((entry) => entry.id === values[0]));
       }
-      assert.match(text, /WHERE status = 'open' ORDER BY created_at, id$/);
+      assert.match(text, /WHERE status = 'open' AND owner_id = \$1 ORDER BY created_at, id$/);
       return rows(state.calls.filter((entry) => entry.status === "open")
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id)));
     }
@@ -80,7 +94,7 @@ export function quickCallsCheckDatabase() {
       }
       return rows([]);
     }
-    if (text === "UPDATE quick_calls SET status = $2, resolved_at = now() WHERE id = $1") {
+    if (text === "UPDATE quick_calls SET status = $2, resolved_at = now() WHERE id = $1 AND owner_id = $3") {
       assert.ok(inTransaction && locked!.has(String(values[0])));
       const target = state.calls.find((entry) => entry.id === values[0])!;
       assert.equal(target.status, "open");
@@ -93,10 +107,10 @@ export function quickCallsCheckDatabase() {
       state.rules.push(rule);
       return rows([rule]);
     }
-    if (text.startsWith("SELECT ") && text.includes(" FROM rules WHERE active = true ORDER BY created_at, id")) {
+    if (text.startsWith("SELECT ") && text.includes(" FROM rules WHERE active = true AND owner_id = $1 ORDER BY created_at, id")) {
       return rows(state.rules.filter((rule) => rule.active));
     }
-    if (text === "UPDATE rules SET active = $2 WHERE id = $1") {
+    if (text === "UPDATE rules SET active = $2 WHERE id = $1 AND owner_id = $3") {
       const rule = state.rules.find((entry) => entry.id === values[0]);
       if (!rule) return rows([]);
       rule.active = values[1] as boolean;

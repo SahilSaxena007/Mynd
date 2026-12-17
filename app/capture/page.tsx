@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import TokenGate from "@/components/TokenGate";
 import { clearDraft, setDraft, useDraft } from "@/components/draft";
-import { clearToken, getToken } from "@/components/token";
+import { clearToken, authHeader } from "@/components/token";
 
 export default function CapturePage() {
   // The draft is external state, so it survives reloads and re-unlocking after a 401.
@@ -30,7 +30,7 @@ export default function CapturePage() {
     try {
       const response = await fetch("/api/capture", {
         method: "POST",
-        headers: { "Content-Type": "application/json", SECRET_TOKEN: getToken() ?? "" },
+        headers: { "Content-Type": "application/json", ...authHeader() },
         body: JSON.stringify({ body, device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "phone" : "laptop" }),
       });
       if (response.status === 401) {

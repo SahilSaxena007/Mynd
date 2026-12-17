@@ -3,6 +3,8 @@ import { closeDb } from "../lib/db/client";
 import { migrate } from "../lib/db/migrate";
 import { seed } from "../lib/db/seed";
 import { describeDatabaseTarget } from "../lib/app-env";
+import { withOwner } from "../lib/db/owner";
+import { getLegacyOwner } from "../lib/db/users";
 
 async function main() {
   loadEnvConfig(process.cwd());
@@ -12,7 +14,8 @@ async function main() {
     console.log(`Target database: ${describeDatabaseTarget(process.env.DATABASE_URL)}`);
     if (action === "migrate") console.log(`PASS: Schema ${await migrate()}.`);
     else if (action === "seed") {
-      const folders = await seed();
+      // The seed fills the legacy owner's vault; new accounts get their starter folders at sign-up.
+      const folders = await withOwner((await getLegacyOwner()).id, () => seed());
       console.log(`PASS: Seed folders present: ${folders.map((folder) => folder.name).join(", ")}.`);
     } else throw new Error("Expected migrate or seed.");
   } catch (error) {

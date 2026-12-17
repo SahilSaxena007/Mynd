@@ -7,7 +7,7 @@ export type OrganizeStage = "gather" | "configure" | "split" | "route" | "covera
 
 export function runError(stage: OrganizeStage, error: unknown): string {
   // Guard errors are plain Error objects: only their complete, fixed vocabulary is safe.
-  const guardMessage = /^Model call refused: (?:active withModelRun required|model run is closed|maxTokens invalid|(?:MAX_TOKENS_PER_CALL|MAX_CALLS_PER_RUN|DAILY_CALL_CAP) (?:missing or invalid|invalid|exceeded)|DAILY_CALL_CAP count unavailable)\.$/;
+  const guardMessage = /^Model call refused: (?:active withModelRun required|model run is closed|maxTokens invalid|(?:MAX_TOKENS_PER_CALL|MAX_CALLS_PER_RUN|DAILY_CALL_CAP|USER_DAILY_CALL_CAP) (?:missing or invalid|invalid|exceeded)|(?:USER_)?DAILY_CALL_CAP count unavailable)\.$/;
   if (!(error instanceof ModelProviderError) && error instanceof Error && guardMessage.test(error.message)) {
     return `${stage} failed: ${error.message}`;
   }

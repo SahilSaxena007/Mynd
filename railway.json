@@ -3,7 +3,7 @@
     "buildCommand": "npm install --no-audit --no-fund && npm run build"
   },
   "deploy": {
-    "startCommand": "npm start",
+    "startCommand": "npm run migrate:on-start && npm start",
     "healthcheckPath": "/api/health"
   }
 }

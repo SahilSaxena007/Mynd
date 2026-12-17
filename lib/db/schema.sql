@@ -107,6 +107,71 @@ CREATE TABLE IF NOT EXISTS asks (
 );
 CREATE INDEX IF NOT EXISTS asks_created_at_idx ON asks (created_at DESC);
 
+-- B1: accounts. Every user-owned row carries owner_id; existing rows belong to the legacy owner
+-- (the single-token vault), created once. Idempotent: safe to run on every deploy.
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  google_sub text UNIQUE,
+  email text,
+  name text,
+  legacy_owner boolean NOT NULL DEFAULT false,
+  test_user boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_one_legacy_owner ON users (legacy_owner) WHERE legacy_owner;
+INSERT INTO users (legacy_owner) SELECT true WHERE NOT EXISTS (SELECT 1 FROM users WHERE legacy_owner);
+
+-- Sessions are never deleted (no DELETE anywhere): signing out sets revoked_at.
+CREATE TABLE IF NOT EXISTS sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash text NOT NULL UNIQUE,
+  user_id uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
+
+DO $$
+DECLARE
+  owned text[] := ARRAY['captures', 'folders', 'notes', 'rules', 'quick_calls', 'organize_runs', 'asks', 'model_calls'];
+  t text;
+  legacy uuid;
+BEGIN
+  SELECT id INTO legacy FROM users WHERE legacy_owner;
+  FOREACH t IN ARRAY owned LOOP
+    EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id)', t);
+    EXECUTE format('UPDATE %I SET owner_id = $1 WHERE owner_id IS NULL', t) USING legacy;
+    EXECUTE format('ALTER TABLE %I ALTER COLUMN owner_id SET NOT NULL', t);
+    EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (owner_id)', t || '_owner_id_idx', t);
+  END LOOP;
+END $$;
+
+-- Folder slugs are unique per owner, not globally.
+ALTER TABLE folders DROP CONSTRAINT IF EXISTS folders_slug_key;
+CREATE UNIQUE INDEX IF NOT EXISTS folders_owner_slug_key ON folders (owner_id, slug);
+
+-- A note can only sit in a folder of the same owner, enforced by the database too.
+CREATE UNIQUE INDEX IF NOT EXISTS folders_id_owner_key ON folders (id, owner_id);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notes_folder_same_owner'
+    AND conrelid = 'notes'::regclass) THEN
+    ALTER TABLE notes ADD CONSTRAINT notes_folder_same_owner
+      FOREIGN KEY (folder_id, owner_id) REFERENCES folders (id, owner_id);
+  END IF;
+END $$;
+
+-- B9: the public waitlist. Not part of any vault and owned by no user: it exists before accounts do.
+-- Emails are stored trimmed and lower-cased (the CHECK makes the database refuse anything else), so the
+-- unique index makes a repeat sign-up a no-op whatever its case.
+CREATE TABLE IF NOT EXISTS waitlist (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL CHECK (email = lower(btrim(email)) AND length(email) BETWEEN 3 AND 254),
+  source text CHECK (source IS NULL OR source ~ '^[a-z0-9-]{1,32}$'),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS waitlist_email_key ON waitlist (email);
+
 -- B2: every transcription (a recorded file, or a live stream) is one row. A live row is written with
 -- its whole allowance reserved up front and lowered to what was used when it ends, so a crash can
 -- only over-count. The daily cap in lib/transcribe/guard.ts reads this table.
@@ -120,3 +185,4 @@ CREATE TABLE IF NOT EXISTS transcribe_calls (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS transcribe_calls_created_at_idx ON transcribe_calls (created_at);
+ALTER TABLE transcribe_calls ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id);

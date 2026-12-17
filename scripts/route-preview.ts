@@ -12,6 +12,7 @@ import { printPlan } from "../lib/organizer/print";
 import { buildRefs, localDate } from "../lib/organizer/refs";
 import { splitCapture } from "../lib/organizer/stage1-split";
 import { routeItems } from "../lib/organizer/stage2-route";
+import { runAsLegacyOwner } from "../lib/db/script-owner";
 
 async function main() {
   loadEnvConfig(process.cwd());
@@ -63,4 +64,4 @@ async function main() {
     await closeDb();
   }
 }
-void main();
+void runAsLegacyOwner(main);

@@ -1,3 +1,4 @@
+import { hasOwner, ownerId } from "./owner";
 import { query, withTransaction } from "./transaction";
 
 // The table is also in schema.sql. It is created here on first use as well, so the transcription
@@ -12,11 +13,12 @@ CREATE TABLE IF NOT EXISTS transcribe_calls (
   finished boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS transcribe_calls_created_at_idx ON transcribe_calls (created_at);`;
+CREATE INDEX IF NOT EXISTS transcribe_calls_created_at_idx ON transcribe_calls (created_at);
+ALTER TABLE transcribe_calls ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id);`;
 
 let ready: Promise<void> | null = null;
 function ensureTable(): Promise<void> {
-  ready ??= query("SELECT 1 FROM transcribe_calls LIMIT 0")
+  ready ??= query("SELECT owner_id FROM transcribe_calls LIMIT 0")
     .then(() => undefined, () => query(ddl).then(() => undefined));
   ready.catch(() => { ready = null; });
   return ready;
@@ -42,9 +44,10 @@ export async function reserveTranscribeSeconds(input: {
     if (!Number.isFinite(used) || used + input.seconds > input.dailyCapSeconds) {
       return { ok: false, usedTodaySeconds: used };
     }
+    // Who it was for, for the record; the cap itself is for the whole deployment (the bill is one).
     const inserted = await query<{ id: string }>(`INSERT INTO transcribe_calls
-      (kind, model, audio_seconds, est_cost_usd) VALUES ($1, $2, $3, $4) RETURNING id`,
-    [input.kind, input.model, input.seconds, input.estCostUsd]);
+      (kind, model, audio_seconds, est_cost_usd, owner_id) VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+    [input.kind, input.model, input.seconds, input.estCostUsd, hasOwner() ? ownerId() : null]);
     return { ok: true, id: inserted.rows[0].id, usedTodaySeconds: used };
   });
 }

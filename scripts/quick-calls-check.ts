@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { withDatabase } from "../lib/db/client";
+import { CHECK_OWNER, withOwner } from "../lib/db/owner";
 import { checkId, quickCallsCheckDatabase } from "../lib/db/quick-calls-check-support";
 import { createRule, getOpenQuickCalls, listActiveRules, resolveQuickCall, setRuleActive } from "../lib/db/queries";
 import { buildRefs, routeInput } from "../lib/organizer/refs";
@@ -192,4 +193,4 @@ async function main() {
   }
 }
 
-main().catch((error) => { console.error(error); process.exitCode = 1; });
+withOwner(CHECK_OWNER, main).catch((error) => { console.error(error); process.exitCode = 1; });

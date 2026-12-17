@@ -93,3 +93,11 @@ window afterwards so the next command goes back to production's `.env`.
 - Migrations run against staging first, then production, each by hand (E3 still holds).
 - A slice merges to `main` only after its "done when" passes on the staging URL.
 - Nothing real goes into staging. It may be wiped at any time.
+
+## B1 additions
+
+- Staging migrates itself on every start (`npm run migrate:on-start` before `npm start`, only when
+  `APP_ENV=staging`). A failed migration stops the new deploy; the previous one keeps serving.
+- Google sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the staging app service, and the
+  OAuth client must list `https://mynd-staging.up.railway.app/api/auth/google/callback` as a redirect URI.
+- `POST /api/dev/test-user` (staging only, original token only) makes a throwaway account for checks.

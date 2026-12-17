@@ -1,7 +1,8 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
 import WebSocket, { WebSocketServer } from "ws";
-import { requireToken } from "../auth";
+import { authenticate } from "../auth";
+import { withOwner } from "../db/owner";
 import { reserveLive, settle, TranscribeRefused, type Reservation } from "./guard";
 import { CLOSE_STREAM, KEEP_ALIVE, LIVE_SAMPLE_RATE, openLiveSocket, parseLiveMessage, transcribeModel } from "./deepgram";
 import type { CaptureMode } from "./format";
@@ -25,25 +26,32 @@ export function attachLiveRelay(server: Server, passThrough?: (req: IncomingMess
       else socket.destroy();
       return;
     }
-    if (!authorised(req)) {
-      socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
-      socket.destroy();
-      return;
-    }
     const mode: CaptureMode = url.searchParams.get("mode") === "meeting" ? "meeting" : "thought";
-    wss.handleUpgrade(req, socket, head, (phone) => { void relay(phone, mode); });
+    void userFor(req).then((userId) => {
+      if (!userId) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      wss.handleUpgrade(req, socket, head, (phone) => { void withOwner(userId, () => relay(phone, mode)); });
+    });
   });
 }
 
-// Same check as every API route (lib/auth.ts), so B1's sign-in replaces both in one place.
-function authorised(req: IncomingMessage): boolean {
-  const header = req.headers["secret_token"];
-  const token = Array.isArray(header) ? header[0] : header;
+// The same check as every API route (lib/auth.ts authenticate): a session bearer token or the
+// legacy SECRET_TOKEN header. Returns the owner the stream is billed to, or null.
+async function userFor(req: IncomingMessage): Promise<string | null> {
+  const headers = new Headers();
+  for (const name of ["authorization", "secret_token"]) {
+    const value = req.headers[name];
+    const first = Array.isArray(value) ? value[0] : value;
+    if (first) headers.set(name, first);
+  }
   try {
-    requireToken(new Request("http://local/", { headers: token ? { SECRET_TOKEN: token } : {} }));
-    return true;
+    return (await authenticate(new Request("http://local/", { headers })))?.id ?? null;
   } catch {
-    return false;
+    console.error("Live transcription sign-in check failed.");
+    return null;
   }
 }
 
