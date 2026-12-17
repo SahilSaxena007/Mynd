@@ -14,6 +14,19 @@ closed. Installable to the home screen. Railway redeploys on every push to `main
 
 ---
 
+## B2 — Android app (in progress, 2026-12-17)
+
+`mobile/` is the Expo app (SDK 58): hold the mic → capture sheet (Thought / Meeting, live transcript,
+type while it listens, Pause, "Done, file it"). A local native module records in an Android foreground
+service, so recording continues with the screen off. Web side on staging: `lib/transcribe/` (Deepgram,
+spend guard B2-4), `POST /api/capture/audio`, and the live relay (`server.ts`). Decisions B2-1…B2-7.
+Checked here: offline `transcribe:check`, real Deepgram file transcription end to end against a local
+Postgres, the relay against a stand-in provider (this sandbox cannot open WebSockets to Deepgram).
+**Not yet checked:** the live relay against Deepgram on staging, and the phone itself. **The done-when
+test is Sahil's:** a 30-minute recording with the screen locked on the OnePlus arrives whole.
+Staging needs `DEEPGRAM_API_KEY`, `TRANSCRIBE_MAX_SECONDS_PER_CAPTURE=5400`,
+`TRANSCRIBE_DAILY_SECONDS_CAP=14400`.
+
 ## What works today
 
 | Path | Status |

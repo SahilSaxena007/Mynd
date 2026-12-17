@@ -1746,3 +1746,44 @@ when `APP_ENV=staging`); production migrations stay a deliberate step (E3).
   is checked over HTTP without a second Google account. 404 anywhere else.
 - **CI** now also runs the database checks (smoke, isolation, organiser) against a throwaway Postgres
   service — never a Railway database.
+
+### 2026-12-17 — B2-1 Transcription is Deepgram (Nova-3), behind `lib/transcribe/`
+Chosen by the planning session for B2 (settles the beta-spec "open" item without the two-provider
+bake-off; revisit if meeting quality disappoints). Only `lib/transcribe/deepgram.ts` talks to the
+provider; the key is a server env var (`DEEPGRAM_API_KEY`) and never reaches the phone.
+
+### 2026-12-17 — B2-2 The recording is the source of truth; the live transcript is only a preview
+The phone records to a WAV file in its own foreground service. "Done, file it" uploads the whole file
+to `POST /api/capture/audio`, which transcribes it (speakers for meetings) and files one capture. The
+live text on the sheet can drop with the signal in a pocket and nothing is lost. **Why:** "a 30-minute
+meeting arrives whole" must be a guarantee of code, not of a network connection.
+
+### 2026-12-17 — B2-3 Live preview runs through a WebSocket relay in the web app
+Phone → `wss://…/api/transcribe/live` → Deepgram. Next's route handlers cannot hold a WebSocket, so
+`npm start` now runs `server.ts`: Next plus the relay on one port. **Why not temporary provider
+tokens:** the key cannot mint them (insufficient scope), and a token could not cap a stream's length
+anyway; the relay counts bytes and cuts the stream at its allowance.
+
+### 2026-12-17 — B2-4 Transcription spend guard: seconds, reserved before the call, fail closed
+`TRANSCRIBE_MAX_SECONDS_PER_CAPTURE` (staging: 5400) and `TRANSCRIBE_DAILY_SECONDS_CAP` (staging:
+14400), both required. Seconds are reserved in `transcribe_calls` under an advisory lock before any
+provider request (a file: its WAV length, read by the server; a stream: its whole allowance) and
+lowered to what was used afterwards; a refused request (4xx/5xx) gives its seconds back, a timeout does
+not. The daily cap is for the whole deployment (one bill); rows record the owner.
+
+### 2026-12-17 — B2-5 Recordings stay on the phone for now, never deleted
+After a 201 the WAV moves to `recordings/filed/` on the phone; until then it is listed under "Waiting to
+file" with a File it button. The server keeps the transcript, not the audio. **Open for B4/B5** (the
+playable recording under a note): where audio lives on the server (Railway volume vs object storage) and
+how long; that decides whether the phone can ever clear its copy.
+
+### 2026-12-17 — B2-6 Capture text layout for recordings
+Thought: the speech as paragraphs. Meeting: a first line "Meeting recording", then "Speaker 1: …" turns
+(numbered only; names come from the user or the calendar in B5, never guessed). Anything typed while it
+listened appears as "Typed: …" at the point in time it was typed. Pure code, `lib/transcribe/format.ts`.
+
+### 2026-12-17 — B2-7 16 kHz mono WAV, not compressed
+About 58 MB per 30 minutes. Chosen because it needs no encoder in the native code that cannot be
+compiled in Claude's sessions (no Android SDK host), and it is what the provider reads best. If uploads
+on mobile data prove slow, move the service to AAC (MediaCodec) — server side would need no change but
+the format check in `lib/transcribe/wav.ts`.
