@@ -1686,3 +1686,11 @@ after its "done when" passes on staging. Runbook: `docs/staging.md`.
 `lib/organizer/numbers.ts` adds the fixed word list to the digits a source "said". Compound words
 ("twenty one") deliberately do not verify 21; a misread queues a Quick Call, which is the safe side.
 Five offline cases in `organize:check`, including the "Chapter two" replay that prompted it.
+
+### 2026-12-17 — B0 Ask reads like a short note
+The answer prompt asks for brief Markdown with each reference in brackets straight after the sentence
+it supports. Code keeps the guarantee: `checkAnswer` counts inline markers as citations, keeps only
+references issued for that ask and strips any other marker from the stored text, so every chip on screen
+opens a real note or capture (`lib/ask/inline-citations.ts`). The Ask screen renders the answer as
+Markdown with a source chip per marker, lists unmarked sources underneath (older answers), and no longer
+shows the cost; cost is still recorded in `asks` and `model_calls`.

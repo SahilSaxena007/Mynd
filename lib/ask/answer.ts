@@ -3,6 +3,7 @@ import type { AskCitation } from "../db/types";
 import { complete, withModelRun } from "../model";
 import { estimateCost } from "../model/cost";
 import { answerPrompt } from "../prompts/answer";
+import { inlineRefs, rewriteMarkers } from "./inline-citations";
 
 export type AnswerOutput = { answered: boolean; answer: string; citations: string[] };
 export const answerSchema = {
@@ -14,13 +15,16 @@ export const answerSchema = {
 };
 
 // A4: only code-issued references can become stored citations. No P24 number gate (A5).
+// Inline markers count as citations too; a marker for a reference that was not issued is removed
+// from the stored text, so every marker the screen shows resolves to a real note or capture.
 export function checkAnswer(output: AnswerOutput, issued: ReadonlyMap<string, AskCitation>) {
-  const citations = [...new Set(output.citations)].flatMap((ref) => {
+  const citations = [...new Set([...inlineRefs(output.answer), ...output.citations])].flatMap((ref) => {
     const citation = issued.get(ref);
     return citation ? [citation] : [];
   });
   const answered = output.answered && citations.length > 0;
-  return { answered, answer: answered ? output.answer : "Not in your notes.", citations };
+  const answer = rewriteMarkers(output.answer, new Set(citations.map((citation) => citation.ref))).trim();
+  return { answered, answer: answered ? answer : "Not in your notes.", citations };
 }
 
 export async function answerQuestion(question: string) {

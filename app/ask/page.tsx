@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import TokenGate from "@/components/TokenGate";
 import { vaultFetch } from "@/components/vault-data";
-import type { Ask } from "@/lib/db/types";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import type { Ask, AskCitation } from "@/lib/db/types";
+import { inlineRefs, linkCitations, plainAnswer } from "@/lib/ask/inline-citations";
 
 type AskJSON = Omit<Ask, "createdAt"> & { createdAt: string };
 
@@ -15,6 +18,48 @@ function relativeTime(date: string, now: number) {
   if (seconds < 3600) return formatter.format(-Math.floor(seconds / 60), "minute");
   if (seconds < 86400) return formatter.format(-Math.floor(seconds / 3600), "hour");
   return formatter.format(-Math.floor(seconds / 86400), "day");
+}
+
+function shorten(text: string, length = 40) {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > length ? `${line.slice(0, length - 1)}…` : line;
+}
+
+// One source, as a small chip: a note opens; an unfiled capture shows its words on hover.
+function SourceChip({ citation, label }: { citation: AskCitation; label?: string }) {
+  const style = { display: "inline-block", fontSize: "0.8em", lineHeight: 1.4, padding: "0 8px",
+    margin: "0 2px", borderRadius: 10, background: "#eeeaf8", color: "#3d2a8a", textDecoration: "none",
+    verticalAlign: "baseline", whiteSpace: "nowrap" as const };
+  const text = shorten(label ?? citation.ref);
+  return citation.kind === "note"
+    ? <Link href={`/note/${citation.id}`} style={style}>{text}</Link>
+    : <span title={label} style={{ ...style, background: "#f3efe4", color: "#6b5418" }}>unfiled: {text}</span>;
+}
+
+// The answer as a short formatted note, each source chip beside the sentence it supports.
+// Older answers have no inline markers; their sources are listed underneath instead.
+function AnswerBody({ ask, labels }: { ask: AskJSON; labels: Record<string, string> }) {
+  const byRef = new Map(ask.citations.map((citation) => [citation.ref, citation]));
+  const inline = new Set(inlineRefs(ask.answer).filter((ref) => byRef.has(ref)));
+  const rest = ask.citations.filter((citation) => !inline.has(citation.ref));
+  return <div className="ask-answer" style={{ overflowWrap: "anywhere", margin: "8px 0 12px" }}>
+    <style jsx>{`
+      .ask-answer :global(p) { margin: 0.5em 0; line-height: 1.5; }
+      .ask-answer :global(ul), .ask-answer :global(ol) { padding-left: 1.4em; margin: 0.5em 0; }
+      .ask-answer :global(li) { margin: 0.25em 0; line-height: 1.5; }
+    `}</style>
+    <Markdown remarkPlugins={[remarkGfm]} skipHtml components={{
+      a: ({ href, children }) => {
+        const citation = href?.startsWith("#cite-") ? byRef.get(href.slice(6)) : undefined;
+        if (citation) return <SourceChip citation={citation} label={labels[citation.id]} />;
+        return <>{children}</>; // the answer links nowhere but its own sources
+      },
+    }}>{linkCitations(ask.answer, new Set(byRef.keys()))}</Markdown>
+    {rest.length > 0 && <p style={{ margin: "8px 0 0" }}>
+      <small>{inline.size ? "Also from " : "From "}</small>
+      {rest.map((citation) => <SourceChip key={citation.ref} citation={citation} label={labels[citation.id]} />)}
+    </p>}
+  </div>;
 }
 
 function AskScreen({ question, setQuestion }: { question: string; setQuestion: (value: string) => void }) {
@@ -104,20 +149,12 @@ function AskScreen({ question, setQuestion }: { question: string; setQuestion: (
             border: 0, background: "none", color: "inherit", font: "inherit", textAlign: "left",
             overflowWrap: "anywhere" }}>
           <strong>{ask.question}</strong>
-          <span style={{ whiteSpace: "pre-wrap", margin: "16px 0",
-            display: expandedId === ask.id ? "block" : "-webkit-box",
-            WebkitBoxOrient: "vertical", WebkitLineClamp: expandedId === ask.id ? undefined : 2,
-            overflow: expandedId === ask.id ? "visible" : "hidden" }}>{ask.answer}</span>
-          <time dateTime={ask.createdAt}>{relativeTime(ask.createdAt, now)}</time>
+          {expandedId !== ask.id && <span style={{ margin: "8px 0", display: "-webkit-box",
+            WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}>{plainAnswer(ask.answer)}</span>}
+          <time dateTime={ask.createdAt} style={{ display: "block", fontSize: "0.85em", color: "#666" }}>
+            {relativeTime(ask.createdAt, now)}</time>
         </button>
-        {expandedId === ask.id && <>
-          {ask.citations.map((citation) => <p key={citation.ref}>
-          {citation.kind === "note"
-            ? <Link href={`/note/${citation.id}`}>{labels[citation.id] ?? citation.ref}</Link>
-            : <span style={{ whiteSpace: "pre-wrap" }}><em>not yet filed</em>: {labels[citation.id] ?? citation.ref}</span>}
-          </p>)}
-          <small>Cost: ${ask.costUsd.toFixed(6)}</small>
-        </>}
+        {expandedId === ask.id && <AnswerBody ask={ask} labels={labels} />}
       </article>)}
   </section>;
 }

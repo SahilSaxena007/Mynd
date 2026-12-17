@@ -5,6 +5,7 @@ import { askCheckDatabase } from "../lib/db/ask-check-support";
 import { withDatabase } from "../lib/db/client";
 import { listAsks } from "../lib/db/queries";
 import { buildAnthropicRequest } from "../lib/model";
+import { inlineRefs, linkCitations, plainAnswer } from "../lib/ask/inline-citations";
 
 async function main() {
   let passed = 0;
@@ -29,6 +30,24 @@ async function main() {
 
   assert.deepEqual(checkAnswer({ ...output, citations: ["U1", "N1", "U1"] }, refs).citations, [capture, note]);
   pass("references map to the correct note and capture ids");
+
+  const inlineOut: AnswerOutput = { answered: true, citations: [],
+    answer: "Buy **compost** [U1]. The bed is in the garden note [N1, N99]. Ignore this [N42]." };
+  const inlineChecked = checkAnswer(inlineOut, refs);
+  assert.equal(inlineChecked.answered, true);
+  assert.deepEqual(inlineChecked.citations, [capture, note]);
+  assert.equal(inlineChecked.answer, "Buy **compost** [U1]. The bed is in the garden note [N1]. Ignore this.");
+  assert.equal(checkAnswer({ ...inlineOut, answer: "Made up [N42]." }, refs).answered, false);
+  assert.equal(checkAnswer(output, refs).answer, output.answer);
+  pass("inline markers count as citations; markers for unissued references are removed from stored text");
+
+  assert.deepEqual(inlineRefs("a [N1][U2] b [N1; N3]"), ["N1", "U2", "N3"]);
+  assert.equal(linkCitations("Buy compost [U1][N9].", new Set(["U1"])), "Buy compost [U1](#cite-U1).");
+  assert.equal(linkCitations("- seeds [N1, U1]\n- [link](https://x.test)", new Set(["N1", "U1"])),
+    "- seeds [N1](#cite-N1)[U1](#cite-U1)\n- [link](https://x.test)");
+  assert.equal(plainAnswer("- **Seeds** [N1]\n- compost [U1]"), "• Seeds\n• compost");
+  assert.equal(linkCitations("Line one  \nline two", new Set()), "Line one  \nline two");
+  pass("rendering keeps each chip beside its sentence, drops unknown ones and never touches other text");
 
   const input = { job: "answer" as const, maxTokens: 4000, system: "test", user: "test", schema: answerSchema };
   const request = buildAnthropicRequest(input, "claude-sonnet-5");
@@ -102,8 +121,8 @@ async function main() {
       else process.env[key] = value;
     }
   }
-  assert.equal(passed, 7);
-  console.log("7/7 checks passed. Zero live model calls, zero HTTP, zero database connections.");
+  assert.equal(passed, 9);
+  console.log("9/9 checks passed. Zero live model calls, zero HTTP, zero database connections.");
 }
 
 main().catch((error) => { console.error(error); process.exitCode = 1; });
