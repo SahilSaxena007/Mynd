@@ -25,5 +25,5 @@ export default defineConfig([
       }],
     },
   },
-  globalIgnores([".next/**", ".runs/**", "out/**", "build/**", "next-env.d.ts"]),
+  globalIgnores(["mobile/**", ".next/**", ".runs/**", "out/**", "build/**", "next-env.d.ts"]),
 ]);
