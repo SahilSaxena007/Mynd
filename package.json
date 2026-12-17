@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "tsx server.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "ask:check": "tsx scripts/ask-check.ts",
@@ -30,6 +30,7 @@
     "route:preview": "tsx scripts/route-preview.ts",
     "captures:skip": "tsx scripts/skip-captures.ts",
     "vault:print": "tsx scripts/vault-print.ts",
+    "transcribe:check": "tsx scripts/transcribe-check.ts",
     "owner-scope:check": "tsx scripts/owner-scope-check.ts",
     "isolation:check": "tsx scripts/isolation-check.ts",
     "migrate:on-start": "tsx scripts/migrate-on-start.ts"
@@ -45,7 +46,8 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "unified": "^11.0.5"
+    "unified": "^11.0.5",
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@types/mdast": "^4.0.4",
@@ -53,6 +55,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.5",
     "tsx": "^4.23.13",

@@ -16,7 +16,7 @@ export async function migrate(): Promise<"created" | "already present"> {
         'model_calls', 'quick_calls', 'quick_calls_status_idx', 'captures_status_idx', 'notes_folder_id_idx',
         'note_sources_capture_id_idx', 'model_calls_created_at_idx',
         'organize_runs', 'organize_runs_finished_at_idx', 'users', 'sessions', 'waitlist',
-        'waitlist_email_key']) AS name`);
+        'waitlist_email_key', 'transcribe_calls', 'transcribe_calls_created_at_idx']) AS name`);
     await query(schema);
     return rows.every((row) => row.exists) ? "already present" : "created";
   });

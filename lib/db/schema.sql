@@ -171,3 +171,18 @@ CREATE TABLE IF NOT EXISTS waitlist (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS waitlist_email_key ON waitlist (email);
+
+-- B2: every transcription (a recorded file, or a live stream) is one row. A live row is written with
+-- its whole allowance reserved up front and lowered to what was used when it ends, so a crash can
+-- only over-count. The daily cap in lib/transcribe/guard.ts reads this table.
+CREATE TABLE IF NOT EXISTS transcribe_calls (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind text NOT NULL,
+  model text NOT NULL,
+  audio_seconds numeric(10,2) NOT NULL,
+  est_cost_usd numeric(10,6) NOT NULL DEFAULT 0,
+  finished boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS transcribe_calls_created_at_idx ON transcribe_calls (created_at);
+ALTER TABLE transcribe_calls ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id);
