@@ -3,6 +3,7 @@ import { Pool } from "pg";
 import { getDb, withDatabase } from "./client";
 import { readSchema } from "./migrate";
 import { query } from "./transaction";
+import { CHECK_OWNER } from "./owner";
 
 // A committed isolated schema lets applyPlan exercise its own real transaction.
 // The entire schema is removed in finally; no test rows enter the public schema.
@@ -15,6 +16,7 @@ export async function withOrganizeCheckSchema(fn: () => Promise<void>) {
   try {
     await withDatabase(pool, async () => {
       await query(await readSchema());
+      await query("INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO NOTHING", [CHECK_OWNER]);
       await fn();
     });
   } finally {

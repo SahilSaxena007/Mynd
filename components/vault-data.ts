@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { clearToken, getToken } from "./token";
+import { clearToken, authHeader } from "./token";
 import type { Folder, Note, OrganizeRun } from "@/lib/db/types";
 
 export type NoteJSON = Omit<Note, "createdAt" | "updatedAt"> & { createdAt: string; updatedAt: string };
@@ -14,7 +14,7 @@ export type VaultJSON = {
 
 export async function vaultFetch(url: string, options: RequestInit = {}) {
   const response = await fetch(url, { ...options, cache: "no-store",
-    headers: { ...options.headers, SECRET_TOKEN: getToken() ?? "" } });
+    headers: { ...options.headers, ...authHeader() } });
   if (response.status === 401) clearToken();
   return response;
 }

@@ -5,7 +5,9 @@ import { closeDb } from "../lib/db/client";
 import * as db from "../lib/db/queries";
 import { JOURNAL_DESC, SEED_FOLDERS, seed } from "../lib/db/seed";
 import { deactivateSmokeRule, hasNoteSource, withSmokeSchema } from "../lib/db/smoke-support";
-import { requireToken } from "../lib/auth";
+import { presentedToken } from "../lib/auth";
+import { withOwner } from "../lib/db/owner";
+import { getLegacyOwner } from "../lib/db/users";
 
 let step = "initialization";
 let passed = 0;
@@ -15,7 +17,7 @@ function pass(label: string) {
 }
 
 async function acceptanceTest() {
-  await withSmokeSchema(async () => {
+  await withSmokeSchema(async () => withOwner((await getLegacyOwner()).id, async () => {
     step = "1. Insert capture";
     const capturedAt = new Date();
     const capture = await db.insertCapture({ body: "test dump", capturedAt, device: "laptop" });
@@ -78,12 +80,12 @@ async function acceptanceTest() {
     await deactivateSmokeRule(rule.id);
     assert.deepEqual(await db.listActiveRules(), []);
     pass("Create/list rules; inactive rules are excluded");
-  });
+  }));
   pass("All acceptance fixtures and the temporary schema rolled back");
 }
 
 async function rollbackTest() {
-  step = "Transaction rollback after foreign-key failure";
+  step = "Transaction rollback after a failed link";
   const slug = `smoke-rollback-${randomUUID()}`;
   let noteId = "";
   let captureId = "";
@@ -96,12 +98,12 @@ async function rollbackTest() {
     await db.appendToNote(note.id, "appended");
     await db.linkNoteToCapture(note.id, capture.id);
     await db.linkNoteToCapture(note.id, randomUUID());
-  }), (error: unknown) => typeof error === "object" && error !== null && "code" in error && error.code === "23503");
+  }), /Note or capture not found/); // B1: the ownership check refuses before the foreign key would.
   assert.equal(await db.getFolderBySlug(slug), null);
   assert.equal(await db.getNote(noteId), null);
   assert.ok(!(await db.getPendingCaptures()).some((capture) => capture.id === captureId));
   assert.equal(await hasNoteSource(noteId, captureId), false);
-  pass("Foreign-key failure rolls back folder, capture, note, append, and provenance");
+  pass("A refused link rolls back folder, capture, note, append, and provenance");
 }
 
 async function seedTest() {
@@ -128,28 +130,25 @@ async function seedTest() {
 }
 
 function authTest() {
-  step = "Token stub";
-  const previous = process.env.SECRET_TOKEN;
-  try {
-    process.env.SECRET_TOKEN = randomUUID();
-    requireToken(new Request("http://localhost", { headers: { SECRET_TOKEN: process.env.SECRET_TOKEN } }));
-    assert.throws(() => requireToken(new Request("http://localhost")), (error: unknown) => error instanceof Response && error.status === 401);
-    assert.throws(() => requireToken(new Request("http://localhost", { headers: { SECRET_TOKEN: "wrong" } })), (error: unknown) => error instanceof Response && error.status === 401);
-    delete process.env.SECRET_TOKEN;
-    assert.throws(() => requireToken(new Request("http://localhost")), /must be configured/);
-  } finally {
-    if (previous === undefined) delete process.env.SECRET_TOKEN;
-    else process.env.SECRET_TOKEN = previous;
-  }
-  pass("Token stub accepts the configured token and rejects missing/incorrect tokens");
+  step = "Credential parsing";
+  const token = randomUUID();
+  const request = (headers: Record<string, string>) => new Request("http://localhost", { headers });
+  assert.equal(presentedToken(request({ Authorization: `Bearer ${token}` })), token);
+  assert.equal(presentedToken(request({ SECRET_TOKEN: token })), token);
+  assert.equal(presentedToken(request({})), null);
+  // A malformed Authorization header decides on its own; the other header cannot rescue it.
+  assert.equal(presentedToken(request({ Authorization: "Basic abc", SECRET_TOKEN: token })), null);
+  assert.equal(presentedToken(request({ Authorization: "Bearer short", SECRET_TOKEN: token })), null);
+  pass("Bearer and legacy headers parse; a bad Authorization header is never rescued by SECRET_TOKEN");
 }
 
 async function main() {
   loadEnvConfig(process.cwd());
   try {
     await acceptanceTest();
-    await rollbackTest();
-    await seedTest();
+    const owner = (await getLegacyOwner()).id;
+    await withOwner(owner, rollbackTest);
+    await withOwner(owner, seedTest);
     authTest();
     console.log(`\n${passed}/${passed} checks passed. No smoke-test data retained.`);
   } catch (error) {

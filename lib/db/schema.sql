@@ -106,3 +106,57 @@ CREATE TABLE IF NOT EXISTS asks (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS asks_created_at_idx ON asks (created_at DESC);
+
+-- B1: accounts. Every user-owned row carries owner_id; existing rows belong to the legacy owner
+-- (the single-token vault), created once. Idempotent: safe to run on every deploy.
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  google_sub text UNIQUE,
+  email text,
+  name text,
+  legacy_owner boolean NOT NULL DEFAULT false,
+  test_user boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_one_legacy_owner ON users (legacy_owner) WHERE legacy_owner;
+INSERT INTO users (legacy_owner) SELECT true WHERE NOT EXISTS (SELECT 1 FROM users WHERE legacy_owner);
+
+-- Sessions are never deleted (no DELETE anywhere): signing out sets revoked_at.
+CREATE TABLE IF NOT EXISTS sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_hash text NOT NULL UNIQUE,
+  user_id uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions (user_id);
+
+DO $$
+DECLARE
+  owned text[] := ARRAY['captures', 'folders', 'notes', 'rules', 'quick_calls', 'organize_runs', 'asks', 'model_calls'];
+  t text;
+  legacy uuid;
+BEGIN
+  SELECT id INTO legacy FROM users WHERE legacy_owner;
+  FOREACH t IN ARRAY owned LOOP
+    EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id)', t);
+    EXECUTE format('UPDATE %I SET owner_id = $1 WHERE owner_id IS NULL', t) USING legacy;
+    EXECUTE format('ALTER TABLE %I ALTER COLUMN owner_id SET NOT NULL', t);
+    EXECUTE format('CREATE INDEX IF NOT EXISTS %I ON %I (owner_id)', t || '_owner_id_idx', t);
+  END LOOP;
+END $$;
+
+-- Folder slugs are unique per owner, not globally.
+ALTER TABLE folders DROP CONSTRAINT IF EXISTS folders_slug_key;
+CREATE UNIQUE INDEX IF NOT EXISTS folders_owner_slug_key ON folders (owner_id, slug);
+
+-- A note can only sit in a folder of the same owner, enforced by the database too.
+CREATE UNIQUE INDEX IF NOT EXISTS folders_id_owner_key ON folders (id, owner_id);
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notes_folder_same_owner'
+    AND conrelid = 'notes'::regclass) THEN
+    ALTER TABLE notes ADD CONSTRAINT notes_folder_same_owner
+      FOREIGN KEY (folder_id, owner_id) REFERENCES folders (id, owner_id);
+  END IF;
+END $$;

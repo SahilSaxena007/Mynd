@@ -1,6 +1,7 @@
 import { loadEnvConfig } from "@next/env";
 import { closeDb } from "../lib/db/client";
 import { updateFolderDescription } from "../lib/db/queries";
+import { runAsLegacyOwner } from "../lib/db/script-owner";
 
 async function main() {
   try {
@@ -16,4 +17,4 @@ async function main() {
     process.exitCode = 1;
   } finally { await closeDb(); }
 }
-void main();
+void runAsLegacyOwner(main);

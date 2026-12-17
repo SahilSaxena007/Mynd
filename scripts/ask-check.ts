@@ -3,6 +3,7 @@ import { answerQuestion, answerSchema, checkAnswer, type AnswerOutput } from "..
 import type { AskCitation } from "../lib/db/types";
 import { askCheckDatabase } from "../lib/db/ask-check-support";
 import { withDatabase } from "../lib/db/client";
+import { CHECK_OWNER, withOwner } from "../lib/db/owner";
 import { listAsks } from "../lib/db/queries";
 import { buildAnthropicRequest } from "../lib/model";
 import { inlineRefs, linkCitations, plainAnswer } from "../lib/ask/inline-citations";
@@ -94,7 +95,7 @@ async function main() {
     }), { headers: { "content-type": "application/json" } });
   };
   try {
-    await withDatabase(db.pool, async () => {
+    await withDatabase(db.pool, () => withOwner(CHECK_OWNER, async () => {
       const first = await answerQuestion("What do I need to buy?");
       assert.deepEqual(first, { id: "ask-1", question: "What do I need to buy?", answer: output.answer,
         answered: true, citations: [note, capture], inputTokens: 100, outputTokens: 20,
@@ -108,7 +109,7 @@ async function main() {
       assert.deepEqual(await listAsks(1), [second]);
       assert.equal(db.modelCalls[0][0], "answer");
       assert.equal(db.modelCalls[0][5], first.costUsd);
-    });
+    }));
     pass("asks persist question, checked answer, citations, tokens and cost, including unanswered history");
     assert.equal(simulated, 2);
     assert.deepEqual(db.writes, ["model_calls", "asks", "model_calls", "asks"]);

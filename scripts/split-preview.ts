@@ -12,6 +12,7 @@ import { estimateCost } from "../lib/model/cost";
 import { gather } from "../lib/organizer/stage0-gather";
 import { splitCapture, splitSchema } from "../lib/organizer/stage1-split";
 import { splitPrompt } from "../lib/prompts/split";
+import { runAsLegacyOwner } from "../lib/db/script-owner";
 
 async function preview() {
   const { values } = parseArgs({ options: {
@@ -95,4 +96,4 @@ async function main() {
   }
 }
 
-void main();
+void runAsLegacyOwner(main);

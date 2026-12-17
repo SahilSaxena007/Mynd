@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import TokenGate from "@/components/TokenGate";
-import { clearToken, getToken } from "@/components/token";
+import { clearToken, authHeader } from "@/components/token";
 import type { Capture } from "@/lib/db/types";
 
 type CaptureJSON = Omit<Capture, "capturedAt" | "createdAt" | "processedAt"> & {
@@ -17,7 +17,7 @@ function CapturesLog() {
     async function load() {
       try {
         const response = await fetch("/api/captures", {
-          headers: { SECRET_TOKEN: getToken() ?? "" }, cache: "no-store", signal: controller.signal,
+          headers: authHeader(), cache: "no-store", signal: controller.signal,
         });
         if (response.status === 401) {
           clearToken();

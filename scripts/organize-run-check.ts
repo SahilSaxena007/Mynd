@@ -146,7 +146,7 @@ export async function checkOrganizeRuns(pass: (label: string) => void) {
       assert.equal(await organizeRunCount(), 1);
       const record = (await getLastOrganizeRun())!;
       assert.equal(record.status, "failed");
-      assert.equal(record.error, "apply failed.");
+      assert.equal(record.error, "apply failed (P0001).");
       assert.equal(record.capturesProcessed + record.itemsFiled + record.itemsQueued + record.notesCreated + record.notesAppended, 0);
       assert.equal(record.failedCaptureId, null);
       assert.deepEqual(await getPendingCaptures(), captures);

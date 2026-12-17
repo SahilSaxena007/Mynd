@@ -23,6 +23,7 @@ import { checkOrganizeRuns } from "./organize-run-check";
 import { checkOrganizeRetry } from "./organize-retry-check";
 import { suggestedRule } from "../lib/quick-call-rule";
 import { withDatabase } from "../lib/db/client";
+import { CHECK_OWNER, withOwner } from "../lib/db/owner";
 import { quickCallsCheckDatabase } from "../lib/db/quick-calls-check-support";
 import { insertQuickCall } from "../lib/db/queries";
 import { checkContentCoverage } from "./content-coverage-check";
@@ -410,4 +411,4 @@ async function main() {
     console.error(error); process.exitCode = 1;
   } finally { globalThis.fetch = previousFetch; await closeDb(); }
 }
-void main();
+void withOwner(CHECK_OWNER, main);

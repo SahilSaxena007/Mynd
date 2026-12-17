@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { complete, withModelRun, type CompleteInput } from "./index";
 import { estimateCost } from "./cost";
 import { splitSchema } from "../organizer/stage1-split";
+import { CHECK_OWNER, withOwner } from "../db/owner";
 
 // All database and HTTP I/O is replaced here. This suite cannot call a provider.
 test("model boundary and spend protection (no network)", async () => {
@@ -12,6 +13,7 @@ test("model boundary and spend protection (no network)", async () => {
   const previousFetch = globalThis.fetch;
   const previousEnv = { ...process.env };
   let today = 0;
+  const perOwner = new Map<string, number>();
   let requests = 0;
   let logged = 0;
   let responseText = '{"items":[{"topic":"greeting","quotes":["hello"]}]}';
@@ -28,16 +30,23 @@ test("model boundary and spend protection (no network)", async () => {
     process.env.MAX_CALLS_PER_RUN = "2";
     process.env.DAILY_CALL_CAP = "10";
     today = 0;
+    perOwner.clear();
+    Reflect.deleteProperty(process.env, "USER_DAILY_CALL_CAP");
     responseStatus = 200;
     stopReason = "end_turn";
     failLog = false;
   };
   globalDb.vaultDb = {
     connect: async () => ({ query: async () => ({ rows: [] }), release: () => {} }),
-    query: async (text: string) => {
-      if (/count\(\*\)/i.test(text)) return { rows: [{ count: String(today) }] };
+    query: async (text: string, values: unknown[] = []) => {
+      if (/count\(\*\)/i.test(text)) {
+        if (!text.includes("owner_id")) return { rows: [{ count: String(today) }] };
+        return { rows: [{ count: String(perOwner.get(String(values[0])) ?? 0) }] };
+      }
       if (text.includes("model_calls") && text.includes("VALUES")) {
         if (failLog) throw new Error("log unavailable");
+        const owner = String(values.at(-1));
+        perOwner.set(owner, (perOwner.get(owner) ?? 0) + 1);
         today += 1;
         logged += 1;
         return { rows: [] };
@@ -56,7 +65,7 @@ test("model boundary and spend protection (no network)", async () => {
       usage: { input_tokens: 100, output_tokens: 20, cache_read_input_tokens: 10 },
     }), { headers: { "content-type": "application/json" } });
   };
-  try {
+  try { await withOwner(CHECK_OWNER, async () => {
     defaults();
     await assert.rejects(complete(input), /withModelRun/);
     for (const name of ["MAX_TOKENS_PER_CALL", "MAX_CALLS_PER_RUN", "DAILY_CALL_CAP"]) {
@@ -126,8 +135,23 @@ test("model boundary and spend protection (no network)", async () => {
       await assert.rejects(complete(input), /withModelRun/);
       assert.equal(requests, beforeStopped);
     });
+    // B1: one user at their own ceiling is refused; another user is not.
+    defaults();
+    process.env.USER_DAILY_CALL_CAP = "1";
+    await withModelRun(() => complete(input));
+    const beforeUser = requests;
+    await assert.rejects(withModelRun(() => complete(input)), /USER_DAILY_CALL_CAP exceeded/);
+    assert.equal(requests, beforeUser);
     assert.equal(estimateCost("claude-haiku-4-5", { inputTokens: 100, outputTokens: 20, cachedTokens: 10 }), 0.000201);
     assert.throws(() => estimateCost("unknown", { inputTokens: 0, outputTokens: 0, cachedTokens: 0 }));
+  });
+    // Same day, same cap of 1: the first user is at their ceiling, a second user still gets their call.
+    const other = "00000000-0000-4000-8000-0000000000bb";
+    const beforeOther = requests;
+    await withOwner(other, () => withModelRun(() => complete(input)));
+    assert.equal(requests, beforeOther + 1);
+    assert.equal(perOwner.get(other), 1);
+    assert.equal(perOwner.get(CHECK_OWNER), 1);
   } finally {
     globalThis.fetch = previousFetch;
     globalDb.vaultDb = previousPool;

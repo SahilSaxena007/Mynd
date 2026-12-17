@@ -14,6 +14,12 @@ export function getToken(): string | null {
   }
 }
 
+// B1: screens present their session (or the legacy token) as a bearer credential.
+export function authHeader(): Record<string, string> {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export function setToken(token: string): boolean {
   try {
     window.localStorage.setItem(key, token);

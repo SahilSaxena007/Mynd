@@ -1694,3 +1694,40 @@ references issued for that ask and strips any other marker from the stored text,
 opens a real note or capture (`lib/ask/inline-citations.ts`). The Ask screen renders the answer as
 Markdown with a small numbered chip per marker and the numbered sources once underneath (older answers just list them), and no longer
 shows the cost; cost is still recorded in `asks` and `model_calls`.
+
+### 2026-12-17 — P14 Working rules for the beta build
+Sahil, in the build session: no laptop commands; Claude merges each finished slice into `staging` once
+it passes on the staging URL; nothing is pushed to `main` until Sahil's final walk-through; Claude asks
+only for credentials or phone-only tests. Whatever cannot be checked from the cloud goes on the final
+walk-through list in STATE.md. Staging migrates itself on start (`scripts/migrate-on-start.ts`, only
+when `APP_ENV=staging`); production migrations stay a deliberate step (E3).
+
+### 2026-12-17 — B1 Accounts: Sign in with Google, every query scoped to its owner
+- **Scope is fail-closed, not remembered.** Each request runs inside `withOwner(user)`; every function
+  in `lib/db/` reads the owner from that scope and throws if there is none. `owner-scope:check` fails CI
+  if any SQL on a user-owned table in `lib/db/` omits `owner_id` (one documented exception: the
+  service-wide daily call count). The database also refuses a note in another owner's folder
+  (composite foreign key), and provenance links check both ends are the owner's.
+- **Migration:** a `users` row marked `legacy_owner` owns every existing row; owner columns become
+  NOT NULL; folder slugs are unique per owner. Idempotent, tested twice on a copy of the old schema.
+- **Sessions:** 32 random bytes, stored only as a SHA-256 hash, 90 days, revoked (never deleted) on
+  sign-out. Screens send `Authorization: Bearer`; the old `SECRET_TOKEN` header still works and the
+  original token still opens the original vault (the Android build uses it). If an Authorization
+  header is present it alone decides.
+- **Google:** server-side code flow, `openid email profile` only (calendar asked later, B7), state in an
+  httpOnly cookie, ID-token claims checked (issuer, audience, expiry, verified email). The session comes
+  back in the URL fragment, which no server or log sees; `/signed-in` stores it and wipes it.
+- **Who gets the original vault:** only the Google account named in `OWNER_EMAIL`, once. Unset, nobody.
+- **Sign-ups:** open on staging; closed elsewhere unless `SIGNUPS_OPEN=true` (production stays closed
+  until Sahil decides — B9's waitlist is the way in).
+- **New accounts (S8-2) get a starter set:** Ideas, Tasks, Work, Personal, Learning, Journal, Inbox,
+  in the same transaction as the account. Chosen over the three-questions signup to keep B1 small;
+  overturnable in one line (`STARTER_FOLDERS`).
+- **Spend:** a per-user daily cap (`USER_DAILY_CALL_CAP`, default 100 in code) on top of the service-wide
+  one, so one account cannot spend everyone's day.
+- **Organiser (S8-1):** the cron runs every user in turn, each in its own scope, run and transaction;
+  one user's failure is logged and the loop goes on. Checked on a real Postgres.
+- **Staging only:** `POST /api/dev/test-user` (legacy owner only) makes a throwaway account, so isolation
+  is checked over HTTP without a second Google account. 404 anywhere else.
+- **CI** now also runs the database checks (smoke, isolation, organiser) against a throwaway Postgres
+  service — never a Railway database.
