@@ -15,6 +15,8 @@ export function presentedToken(req: Request): string | null {
   return legacy || null;
 }
 
+const SESSION_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+
 function isLegacyToken(token: string): boolean {
   const expected = process.env.SECRET_TOKEN;
   if (!expected || expected === "change-me-to-a-long-random-string") return false;
@@ -29,6 +31,9 @@ export async function authenticate(req: Request): Promise<User | null> {
   const token = presentedToken(req);
   if (!token) return null;
   if (isLegacyToken(token)) return getLegacyOwner();
+  // Sessions are always 32 random bytes in base64url (lib/db/users.ts); anything else is refused
+  // without a database lookup.
+  if (!SESSION_TOKEN.test(token)) return null;
   return findSessionUser(token);
 }
 

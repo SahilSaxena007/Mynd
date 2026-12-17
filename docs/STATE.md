@@ -3,7 +3,7 @@
 The 30-second version. Rewritten at the end of each session. `DECISIONS.md` is the full
 history (140+ dated entries); this page is just the picture.
 
-**Last updated:** 2026-12-16. **Re-planned for a beta (P1–P12).** The GTM10 freeze is lifted: the watched
+**Last updated:** 2026-12-17 (B1 on staging). Earlier: 2026-12-16. **Re-planned for a beta (P1–P12).** The GTM10 freeze is lifted: the watched
 tester never happened, and the goal is now 100–300 beta users on Android and laptop. The plan is
 `docs/beta-spec.md`; what waits is `docs/future-ideas.md`. Standing judgement from daily use is unchanged:
 **Ask is good but hard to read; organisation is the weak half; the UI needs the redesign.**
@@ -48,10 +48,35 @@ merges to `main` until Sahil's final walk-through.
 - Staging check 3: the production token does not unlock staging, and the staging token does not unlock
   production; the staging test capture is not in production's Captures.
 - Confirm the first organise run on staging succeeds (split and route models live).
+- **B1, needs Sahil:** set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the staging app (redirect
+  URI `https://mynd-staging.up.railway.app/api/auth/google/callback`), then sign in with Google on the
+  phone and on the laptop: you land on an empty vault with seven starter folders (staging only
+  gives the original vault to the account named in `OWNER_EMAIL`). Then capture something on one
+  device and see it on the other, and sign out.
+- **B1, production (at the walk-through):** take a production database backup; set `OWNER_EMAIL` to your
+  Google address so your first sign-in takes over your existing vault; run `npm run db:migrate`
+  against production (or a pre-deploy command); add the production redirect URI to the Google client
+  (`https://mynd-production-c3eb.up.railway.app/api/auth/google/callback`); decide whether
+  `SIGNUPS_OPEN` is on (default off: only you, plus whoever B9 lets in). The old access token keeps
+  working for your vault, so the Android build doesn't break on the day.
 - **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
   (or set the same pre-deploy command there). Until then a sign-up on production's `/join` fails.
   Staging is done: its Railway pre-deploy command runs `npm run db:migrate` on every deploy, and on
   2026-12-17 a sign-up on staging's `/join` returned 200 and showed the thank-you state.
+
+**B1 (accounts) is on staging, 2026-12-17.** Sign in with Google, hashed 90-day sessions, sign-out, and
+every vault query scoped to its owner (fail-closed; `owner-scope:check` in CI). New accounts get seven
+starter folders; a per-user daily call cap; the cron organises each user separately. Staging migrated
+itself on deploy: the original vault is now the legacy owner (`/api/me` on staging shows
+`legacyOwner: true`). Verified: owner isolation on a real Postgres (CI `database` job and locally, 6/6),
+two accounts over HTTP against a local server of the same commit (7/7: neither sees the other's
+captures, folders or rules; foreign ids answer 404; sign-out ends one session only), the sign-in
+screens and starter Vault in a browser. **Not checkable from Claude's session:** a session token on
+staging itself. This session's network proxy supplies the staging token and drops the request's own
+`Authorization` header, so every request from here reads as the original vault. Sahil's Google sign-in
+on staging is the live check (below). Google sign-in answers 503 on staging until the two Google
+variables are set. Staging now holds throwaway test accounts and a few "alpha/bravo/dbg secret"
+test captures in the original vault (test data only).
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
@@ -98,6 +123,9 @@ spend           $0.473 across 98 model calls, all time
 - **Your edits and the organiser's cannot clobber each other** — saves carry the note's exact
   last-read timestamp, checked under a row lock (UI3).
 - **The organiser cannot create folders.** The capability does not exist on its path.
+- **One user never reads or writes another's vault.** Every query in `lib/db/` takes its owner from
+  the request's scope and refuses to run without one; CI fails on owner-table SQL without `owner_id`;
+  the database refuses a note in another owner's folder (B1).
 - **Nothing ever deletes a capture.** No DELETE statement anywhere in the repo.
 - **Spending is capped** per call, per run and per day, and fails closed if a limit is missing.
 - **Asking never writes to the vault** — one `asks` row and one `model_calls` row, nothing else.
