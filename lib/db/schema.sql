@@ -160,3 +160,14 @@ DO $$ BEGIN
       FOREIGN KEY (folder_id, owner_id) REFERENCES folders (id, owner_id);
   END IF;
 END $$;
+
+-- B9: the public waitlist. Not part of any vault and owned by no user: it exists before accounts do.
+-- Emails are stored trimmed and lower-cased (the CHECK makes the database refuse anything else), so the
+-- unique index makes a repeat sign-up a no-op whatever its case.
+CREATE TABLE IF NOT EXISTS waitlist (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL CHECK (email = lower(btrim(email)) AND length(email) BETWEEN 3 AND 254),
+  source text CHECK (source IS NULL OR source ~ '^[a-z0-9-]{1,32}$'),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS waitlist_email_key ON waitlist (email);

@@ -1695,6 +1695,21 @@ opens a real note or capture (`lib/ask/inline-citations.ts`). The Ask screen ren
 Markdown with a small numbered chip per marker and the numbered sources once underneath (older answers just list them), and no longer
 shows the cost; cost is still recorded in `asks` and `model_calls`.
 
+### 2026-12-17 — B9 Landing page and waitlist at `/join`
+A static public page: one promise ("Say it once. It comes back when it matters."), the capture, receipt
+and Today phone screens rebuilt in HTML/CSS, Look A and logo E, an email box. Fonts are self-hosted by
+`next/font` at build, so the page makes no third-party request and loads no tracking script. The vault
+navigation is hidden on `/join` (`components/AppChrome.tsx`); every vault screen keeps its token gate.
+**What code guarantees:** `/api/waitlist` is the only unauthenticated write and is write-only (POST,
+`INSERT … ON CONFLICT (email) DO NOTHING`, nothing read back). Every success looks the same (new,
+repeat, bot trap), so it can't reveal who signed up; no reply or log contains an address. Emails are
+validated in code and stored trimmed and lower-cased, and the table's CHECK refuses anything else.
+Rate limit in memory: 5 tries per address per 10 minutes (invalid ones count) and 300 in all per 10
+minutes; the address is X-Real-IP, else the last X-Forwarded-For entry, which a client can't choose.
+`?ref=<slug>` is stored as `source` so outreach batches can be told apart. `npm run waitlist:check`
+(11 cases, in CI) covers all of this and that `/join` imports nothing from the vault, database or auth.
+The `waitlist` table belongs to no owner: it exists before accounts (B1 does not scope it).
+Wordmark dot on the light page is the deeper gold #E0A100 from the logo sheet; #FFD166 is for the icon.
 ### 2026-12-17 — P14 Working rules for the beta build
 Sahil, in the build session: no laptop commands; Claude merges each finished slice into `staging` once
 it passes on the staging URL; nothing is pushed to `main` until Sahil's final walk-through; Claude asks

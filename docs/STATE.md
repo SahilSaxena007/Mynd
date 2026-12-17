@@ -48,7 +48,12 @@ merges to `main` until Sahil's final walk-through.
 - Staging check 3: the production token does not unlock staging, and the staging token does not unlock
   production; the staging test capture is not in production's Captures.
 - Confirm the first organise run on staging succeeds (split and route models live).
+- **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
+  (or set the same pre-deploy command there). Until then a sign-up on production's `/join` fails.
+  Staging is done: its Railway pre-deploy command runs `npm run db:migrate` on every deploy, and on
+  2026-12-17 a sign-up on staging's `/join` returned 200 and showed the thank-you state.
 
+**B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
 Git: work on feature branches; a push to `main` deploys. CI runs the offline checks on every push.
 
