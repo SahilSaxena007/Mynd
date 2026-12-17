@@ -1673,3 +1673,16 @@ Landing page with waitlist goes up once Android capture works. Posts show the pr
 ### 2026-12-16 — P12 Repaired the lockfile and the spend-guard test fixture
 `npm ci` failed (lockfile out of sync) and `lib/model/model.test.ts` used the pre-OG split schema. Both
 fixed; every offline check passes.
+
+### 2026-12-17 — P13 Staging before B0: a second Railway environment, its own database
+Railway environment `staging`, duplicated from production, with a new empty Postgres, its own
+`SECRET_TOKEN`, `APP_ENV=staging` and lower caps (`DAILY_CALL_CAP` 100, `MAX_CALLS_PER_RUN` 20). It
+deploys from a `staging` branch; `main` still deploys production. With `APP_ENV=staging` the app shows a
+STAGING bar and installs as "Mynd staging"; `db:migrate`/`db:seed` print the target host first.
+**Why:** B1 changes every table and production is Sahil's real vault; a slice merges to `main` only
+after its "done when" passes on staging. Runbook: `docs/staging.md`.
+
+### 2026-12-17 — OG8 implemented: number words one–twenty and first–tenth verify their digits
+`lib/organizer/numbers.ts` adds the fixed word list to the digits a source "said". Compound words
+("twenty one") deliberately do not verify 21; a misread queues a Quick Call, which is the safe side.
+Five offline cases in `organize:check`, including the "Chapter two" replay that prompted it.

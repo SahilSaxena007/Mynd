@@ -33,7 +33,9 @@ Done: **1** schema · **2** capture · **3a**/**3a.1** split, proven lossless in
 **7** readable notes (B16) · **7.1** organiser stops fragmenting, to-do view (B20).
 
 **Next: the beta, in `docs/beta-spec.md` order — B0 first** (confirm live models answer, Ask formatting,
-OG8, CI). Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
+OG8, CI). **Staging first (P13):** code is ready; the Railway `staging` environment and `staging` branch
+are set up by hand from `docs/staging.md`. OG8 is implemented and checked offline (2026-12-17); still to
+do in B0: the live-model check (on staging) and Ask formatting. Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
 Git: work on feature branches; a push to `main` deploys. CI runs the offline checks on every push.
 
 **Risk to check first:** `ORGANIZE_MODEL` / `ANSWER_MODEL` and the prices in `lib/model/cost.ts` date

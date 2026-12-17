@@ -167,6 +167,17 @@ async function main() {
     assert.deepEqual(unverifiedNumbers("09:00", "9 0"), []);
     pass("leading zeros normalize independently; unsaid zero minutes queue");
 
+    assert.deepEqual(unverifiedNumbers("Chapter 2: HRV and Breathing", "Chapter two: HRV and breathing"), []);
+    assert.deepEqual(unverifiedNumbers("Step 3", "the Third step"), []);
+    assert.deepEqual(unverifiedNumbers("20 minutes", "twenty minutes"), []);
+    assert.deepEqual(unverifiedNumbers("21 minutes", "twenty one minutes"), ["21"]);
+    assert.deepEqual(unverifiedNumbers("Chapter 2", "chapter ten"), ["2"]);
+    assert.deepEqual(unverifiedNumbers("2 things", "twofold"), ["2"]);
+    result = resolveCoverage(numberRefs(["chapter two: breathing"]), numberPlan("Chapter 2: breathing"));
+    assert.equal(result.filed.length, 1);
+    assert.equal(result.queued.length, 0);
+    pass("number words one-twenty and first-tenth verify their digits, and nothing else (OG8)");
+
     const journal = numberRefs(["a good day"], "journal");
     const ownDate = journal.items[0].date;
     result = resolveCoverage(journal, numberPlan("a good day", ownDate, "", "journal"));
