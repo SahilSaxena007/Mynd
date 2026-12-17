@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import TokenGate from "@/components/TokenGate";
 import { vaultFetch } from "@/components/vault-data";
@@ -25,40 +25,45 @@ function shorten(text: string, length = 40) {
   return line.length > length ? `${line.slice(0, length - 1)}…` : line;
 }
 
-// One source, as a small chip: a note opens; an unfiled capture shows its words on hover.
-function SourceChip({ citation, label }: { citation: AskCitation; label?: string }) {
-  const style = { display: "inline-block", fontSize: "0.8em", lineHeight: 1.4, padding: "0 8px",
-    margin: "0 2px", borderRadius: 10, background: "#eeeaf8", color: "#3d2a8a", textDecoration: "none",
-    verticalAlign: "baseline", whiteSpace: "nowrap" as const };
-  const text = shorten(label ?? citation.ref);
+function sourceLink(citation: AskCitation, label: string | undefined, children: ReactNode, style: CSSProperties) {
   return citation.kind === "note"
-    ? <Link href={`/note/${citation.id}`} style={style}>{text}</Link>
-    : <span title={label} style={{ ...style, background: "#f3efe4", color: "#6b5418" }}>unfiled: {text}</span>;
+    ? <Link href={`/note/${citation.id}`} style={style}>{children}</Link>
+    : <span title={label} style={style}>{children}</span>;
 }
 
-// The answer as a short formatted note, each source chip beside the sentence it supports.
-// Older answers have no inline markers; their sources are listed underneath instead.
+const chipStyle: CSSProperties = { display: "inline-block", minWidth: "1.3em", fontSize: "0.72em", lineHeight: 1.5,
+  padding: "0 5px", marginLeft: 3, borderRadius: 9, background: "#eeeaf8", color: "#3d2a8a", textAlign: "center",
+  textDecoration: "none", verticalAlign: "0.25em", fontWeight: 600 };
+
+// The answer as a short formatted note: a small numbered chip beside each sentence, and the
+// numbered sources once underneath. Older answers have no inline markers; their sources are
+// simply listed.
 function AnswerBody({ ask, labels }: { ask: AskJSON; labels: Record<string, string> }) {
   const byRef = new Map(ask.citations.map((citation) => [citation.ref, citation]));
-  const inline = new Set(inlineRefs(ask.answer).filter((ref) => byRef.has(ref)));
-  const rest = ask.citations.filter((citation) => !inline.has(citation.ref));
+  const ordered = [...new Set([...inlineRefs(ask.answer).filter((ref) => byRef.has(ref)),
+    ...ask.citations.map((citation) => citation.ref)])].map((ref) => byRef.get(ref)!);
+  const number = new Map(ordered.map((citation, index) => [citation.ref, index + 1]));
   return <div className="ask-answer" style={{ overflowWrap: "anywhere", margin: "8px 0 12px" }}>
     <style jsx>{`
-      .ask-answer :global(p) { margin: 0.5em 0; line-height: 1.5; }
+      .ask-answer :global(p) { margin: 0.5em 0; line-height: 1.55; }
       .ask-answer :global(ul), .ask-answer :global(ol) { padding-left: 1.4em; margin: 0.5em 0; }
-      .ask-answer :global(li) { margin: 0.25em 0; line-height: 1.5; }
+      .ask-answer :global(li) { margin: 0.25em 0; line-height: 1.55; }
     `}</style>
     <Markdown remarkPlugins={[remarkGfm]} skipHtml components={{
       a: ({ href, children }) => {
         const citation = href?.startsWith("#cite-") ? byRef.get(href.slice(6)) : undefined;
-        if (citation) return <SourceChip citation={citation} label={labels[citation.id]} />;
+        if (citation) return sourceLink(citation, labels[citation.id], number.get(citation.ref), chipStyle);
         return <>{children}</>; // the answer links nowhere but its own sources
       },
     }}>{linkCitations(ask.answer, new Set(byRef.keys()))}</Markdown>
-    {rest.length > 0 && <p style={{ margin: "8px 0 0" }}>
-      <small>{inline.size ? "Also from " : "From "}</small>
-      {rest.map((citation) => <SourceChip key={citation.ref} citation={citation} label={labels[citation.id]} />)}
-    </p>}
+    <ol aria-label="Sources" style={{ listStyle: "none", padding: 0, margin: "12px 0 0", fontSize: "0.85em", color: "#555" }}>
+      {ordered.map((citation) => <li key={citation.ref} style={{ margin: "4px 0" }}>
+        <span style={{ ...chipStyle, marginLeft: 0, marginRight: 6, verticalAlign: "baseline" }}>{number.get(citation.ref)}</span>
+        {sourceLink(citation, labels[citation.id], <>
+          {citation.kind === "capture" && <em>not yet filed: </em>}{shorten(labels[citation.id] ?? citation.ref, 70)}
+        </>, { color: citation.kind === "note" ? "#3d2a8a" : "inherit" })}
+      </li>)}
+    </ol>
   </div>;
 }
 

@@ -1692,5 +1692,5 @@ The answer prompt asks for brief Markdown with each reference in brackets straig
 it supports. Code keeps the guarantee: `checkAnswer` counts inline markers as citations, keeps only
 references issued for that ask and strips any other marker from the stored text, so every chip on screen
 opens a real note or capture (`lib/ask/inline-citations.ts`). The Ask screen renders the answer as
-Markdown with a source chip per marker, lists unmarked sources underneath (older answers), and no longer
+Markdown with a small numbered chip per marker and the numbered sources once underneath (older answers just list them), and no longer
 shows the cost; cost is still recorded in `asks` and `model_calls`.
