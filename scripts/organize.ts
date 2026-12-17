@@ -2,9 +2,11 @@ import { loadEnvConfig } from "@next/env";
 import { parseArgs } from "node:util";
 import { closeDb } from "../lib/db/client";
 import { applySavedRun, runOrganize } from "../lib/organizer";
+import { describeDatabaseTarget } from "../lib/app-env";
 
 async function main() {
   loadEnvConfig(process.cwd());
+  console.log(`Target database: ${describeDatabaseTarget(process.env.DATABASE_URL)}`);
   try {
     const { values } = parseArgs({ options: { dry: { type: "boolean", default: false }, limit: { type: "string" }, apply: { type: "string" } } });
     if (values.apply !== undefined) {

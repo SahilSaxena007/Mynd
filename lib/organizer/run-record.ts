@@ -11,7 +11,12 @@ export function runError(stage: OrganizeStage, error: unknown): string {
   if (!(error instanceof ModelProviderError) && error instanceof Error && guardMessage.test(error.message)) {
     return `${stage} failed: ${error.message}`;
   }
-  if (!(error instanceof ModelProviderError)) return `${stage} failed.`;
+  if (!(error instanceof ModelProviderError)) {
+    // Database and network errors carry a fixed code (SQLSTATE like 42P01, or ENOTFOUND). Only a
+    // code of exactly that shape escapes; the message, which can hold rows or the URL, never does.
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    return /^(?:[0-9A-Z]{5}|E[A-Z0-9_]{2,30})$/.test(code) ? `${stage} failed (${code}).` : `${stage} failed.`;
+  }
   // Provider fields are external input too. Only fixed operational names may escape.
   const types = new Set(["api_error", "authentication_error", "permission_error", "not_found_error",
     "invalid_request_error", "rate_limit_error", "overloaded_error", "request_too_large", "billing_error"]);

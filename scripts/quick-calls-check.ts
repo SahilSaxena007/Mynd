@@ -139,6 +139,9 @@ async function main() {
         assert.equal(runError("route", new Error(message)), "route failed.");
       }
       assert.equal(runError("split", new SyntaxError("secret capture")), "split failed.");
+      assert.equal(runError("gather", Object.assign(new Error("secret row"), { code: "ENOTFOUND" })), "gather failed (ENOTFOUND).");
+      assert.equal(runError("gather", Object.assign(new Error("x"), { code: "42P01" })), "gather failed (42P01).");
+      assert.equal(runError("gather", Object.assign(new Error("x"), { code: "postgres://u:p@h/db" })), "gather failed.");
       assert.equal(runError("route", new ModelProviderError(429, "rate_limit_error", "private")), "route failed: HTTP 429 rate_limit_error.");
       pass("actual guard refusal survives in the record; arbitrary errors stay bare and provider text stays hidden");
 

@@ -1,9 +1,11 @@
 import { loadEnvConfig } from "@next/env";
 import { checkConnection } from "../lib/db/check-connection";
 import { closeDb } from "../lib/db/client";
+import { describeDatabaseTarget } from "../lib/app-env";
 
 async function main(): Promise<void> {
   loadEnvConfig(process.cwd());
+  console.log(`Target database: ${describeDatabaseTarget(process.env.DATABASE_URL)}`);
 
   try {
     await checkConnection();
