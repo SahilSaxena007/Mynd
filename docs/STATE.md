@@ -37,9 +37,18 @@ OG8, CI). **Staging is live (P13):** https://mynd-staging.up.railway.app, deploy
 branch, own database, no cron. On 2026-12-17 checks 1, 2, 4, 5 and 6 of `docs/staging.md` passed from
 Claude's session; check 3 (each token rejected by the other site) and "not in production's Captures"
 need the production token, so Sahil does those by hand. B0 on staging: OG8 done; Ask now reads as
-short Markdown with numbered source chips and no cost; `ANSWER_MODEL` answers live. **Still open in B0:**
-the organise models (`ORGANIZE_MODEL`, route) are unchecked live — staging has no cron, so run one
-`npm run organize -- --dry` against staging — then merge to `main`.
+short Markdown with numbered source chips and no cost; `ANSWER_MODEL` answers live. **B0 pending (not a blocker):** the organise models
+(`ORGANIZE_MODEL`, route) get their live check the first time organise runs on staging; the laptop
+dry run was skipped (reported 2026-12-17 via Sahil's planning session). Production is untouched: nothing
+merges to `main` until Sahil's final walk-through.
+
+**Final walk-through (Sahil, before anything reaches `main`):**
+- Remove the empty "Garden" folder from the production vault — check it has no notes first. A staging
+  seed reached production by mistake on 2026-12-17 (planning session reports Sahil saw it appear).
+- Staging check 3: the production token does not unlock staging, and the staging token does not unlock
+  production; the staging test capture is not in production's Captures.
+- Confirm the first organise run on staging succeeds (split and route models live).
+
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
 Git: work on feature branches; a push to `main` deploys. CI runs the offline checks on every push.
 
