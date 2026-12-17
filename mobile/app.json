@@ -29,9 +29,14 @@
       ],
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-secure-store"],
+    "plugins": [
+      "expo-secure-store"
+    ],
     "extra": {
-      "eas": {}
-    }
+      "eas": {
+        "projectId": "edd8d3d9-f417-4c9d-8e5c-d2f33209c5e6"
+      }
+    },
+    "owner": "sahilsaxena007s-team"
   }
 }
