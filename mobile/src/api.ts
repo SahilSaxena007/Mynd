@@ -20,8 +20,10 @@ export async function fileRecording(uri: string, mode: Mode, typed: TypedNote[])
   let response: Response;
   try {
     response = await fetch(`${API_BASE}/api/capture/audio`, { method: "POST", headers: await authHeaders(), body: form });
-  } catch {
-    throw new FileError("No connection. Your recording is saved on this phone.", true);
+  } catch (error) {
+    // Say what actually went wrong: "No connection" hid a client-side upload bug once.
+    const reason = error instanceof Error && error.message ? error.message : String(error);
+    throw new FileError(`Could not send it (${reason}). Your recording is saved on this phone.`, true);
   }
   if (response.status === 201) return await response.json() as Filed;
   let message = "";

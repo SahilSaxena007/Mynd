@@ -56,7 +56,7 @@ export function Home() {
       Recorder?.markFiled(item.path);
       setNotice(`Filed: ${filed.words} words.`);
     } catch (e) {
-      setNotice(e instanceof FileError ? e.message : "Could not file it. It is still saved on this phone.");
+      setNotice(e instanceof FileError ? e.message : `Could not file it (${e instanceof Error ? e.message : String(e)}). It is still saved on this phone.`);
     }
     setBusy(null);
     refresh();
