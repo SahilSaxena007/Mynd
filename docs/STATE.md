@@ -157,7 +157,10 @@ booking; that needs Sahil's phone and the Calendar API switched on (walk-through
 Mynd is in YouTube's Share menu; the video is saved with its title, channel and thumbnail, and filed
 whole like a thought (never split; its link is always kept). The same video shared twice saves once.
 Checked: 9 share checks (on a real Postgres in CI, including a real organise run with the link kept
-when the router drops it) and the share screen in a browser against a local server. The Expo app's own
+when the router drops it), the share screen in a browser against a local server, and live on staging
+(2026-12-18): a shared youtu.be link came back with the video's real title and channel from YouTube, and
+the same video shared again as a youtube.com link returned the same capture. That test capture (Rick
+Astley, "Never Gonna Give You Up") waits in staging's original vault for the first organise run. The Expo app's own
 share intent is for the B2 session (walk-through list).
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
