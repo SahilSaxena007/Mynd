@@ -1954,3 +1954,15 @@ so another app catching the `mynd://` link gets nothing usable. Same Google clie
 the web: no Google Cloud change. Who may sign up follows B1 (`signupsOpen`). The vault-token screen
 stays as a hidden fallback (hold the logo for 1.5 s). A 401 returns the app to sign-in; recordings stay.
 `app-sign-in:check` covers the code.
+
+### 2026-12-18 — B2-10 One app on the phone: share links into the native app; sign-in made robust
+- **Share menu:** the native app registers for Android's `SEND` `text/plain` (app.json `intentFilters`).
+  A small native module (`MyndShare`, in `mobile/modules/mynd-recorder`) hands the shared text to JS
+  once. The app posts it to B8's `POST /api/captures/link`, the path the website's `/share` uses, so
+  it saves with the YouTube title and thumbnail. No server change. A share that arrives while signed
+  out waits until sign-in. The installed website (PWA) is no longer needed on the phone.
+- **Google sign-in on Android:** Expo's Android auth tab races "browser closed" against the incoming
+  `mynd://signed-in` link. If the close wins, the result was treated as a silent cancel. The app now
+  listens for the link itself and waits up to 2 s after the tab closes. The verifier is kept in
+  SecureStore, so a link that cold-starts the app still completes sign-in. Failures now always show a
+  message, including "closed before it finished".

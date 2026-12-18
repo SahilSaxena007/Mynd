@@ -35,3 +35,28 @@ export async function fileRecording(uri: string, mode: Mode, typed: TypedNote[])
   if (response.status === 422) throw new FileError(message || "Nothing was heard or typed.", false);
   throw new FileError(message || `Mynd could not file it (${response.status}). Your recording is saved on this phone.`, true);
 }
+
+export type SavedLink = { id: string; repeated: boolean; title: string | null; channel: string | null; thumbnail: string };
+
+// A link shared from Android's Share menu: the same server path as the website's /share (B8), which
+// saves it with its YouTube title and thumbnail.
+export async function shareLink(text: string, title: string): Promise<SavedLink> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api/captures/link`, {
+      method: "POST", headers: { ...(await authHeaders()), "Content-Type": "application/json" },
+      body: JSON.stringify({ text, title, device: "phone" }),
+    });
+  } catch (error) {
+    const reason = error instanceof Error && error.message ? error.message : String(error);
+    throw new FileError(`Could not reach Mynd (${reason}).`, true);
+  }
+  let body: { error?: string } & Partial<SavedLink> = {};
+  try { body = await response.json(); } catch { /* not JSON */ }
+  if (response.ok && body.id) return body as SavedLink;
+  if (response.status === 401) {
+    void credentialRejected();
+    throw new FileError("Signed out. Sign in, and the link will be saved.", false);
+  }
+  throw new FileError(body.error || `Mynd could not save it (${response.status}).`, response.status >= 500);
+}

@@ -37,3 +37,11 @@ declare class MyndRecorderModule extends NativeModule<Events> {
 
 export const Recorder: MyndRecorderModule | null =
   Platform.OS === "android" ? requireNativeModule<MyndRecorderModule>("MyndRecorder") : null;
+
+// Android's Share menu: text (usually a YouTube link) shared into Mynd.
+export type SharedText = { text: string; title: string };
+declare class MyndShareModule extends NativeModule<{ onShare(event: SharedText): void }> {
+  take(): SharedText | null;
+}
+export const Share: MyndShareModule | null =
+  Platform.OS === "android" ? requireNativeModule<MyndShareModule>("MyndShare") : null;

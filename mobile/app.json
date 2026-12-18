@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mynd",
     "slug": "mynd",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#F6F5F2",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "app.mynd.android",
-      "versionCode": 3,
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#5B3FC4",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,7 +27,20 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.WAKE_LOCK"
       ],
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "SEND",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "text/plain"
+            }
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-secure-store",
