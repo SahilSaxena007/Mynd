@@ -1,6 +1,21 @@
 {
   "build": {
-    "buildCommand": "npm install --no-audit --no-fund && npm run build"
+    "buildCommand": "npm install --no-audit --no-fund && npm run build",
+    "watchPatterns": [
+      "/app/**",
+      "/components/**",
+      "/jobs/**",
+      "/lib/**",
+      "/scripts/**",
+      "/server.ts",
+      "/package.json",
+      "/package-lock.json",
+      "/next.config.ts",
+      "/next-env.d.ts",
+      "/tsconfig.json",
+      "/eslint.config.mjs",
+      "/railway.json"
+    ]
   },
   "deploy": {
     "startCommand": "npm run migrate:on-start && npm start",

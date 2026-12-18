@@ -1922,3 +1922,10 @@ environment on production's schedule: its first run (2026-12-18 07:04 UTC, trigg
 staging should run hourly while testing: setting it as that service's config file runs
 `npm run organize:cron` hourly without inheriting the web service's start command, healthcheck or
 migration from `railway.json`. Production's cron is untouched.
+
+### 2026-12-18 — Staging redeploys only when the app changes
+Three docs-only pushes to `staging` at 12:28–12:29 UTC redeployed the server, and the switch-over cut a
+phone upload in flight ("No connection. Your recording is saved on this phone"). `railway.json` now
+lists `watchPatterns` (the app's code, scripts, jobs, server and package files), so a commit touching
+only `docs/`, `mobile/` or Markdown does not redeploy. While Sahil is testing on the phone, app changes
+go to `staging` in one push, not several, and he is told before it happens.
