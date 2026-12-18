@@ -28,10 +28,10 @@ class MyndRecorderModule : Module() {
     OnCreate {
       Recorder.listener = object : RecorderListener {
         override fun onAudio(base64: String, seconds: Double) {
-          sendEvent("onAudio", mapOf("data" to base64, "seconds" to seconds))
+          this@MyndRecorderModule.sendEvent("onAudio", mapOf("data" to base64, "seconds" to seconds))
         }
         override fun onStatus(status: Map<String, Any?>) {
-          sendEvent("onStatus", status)
+          this@MyndRecorderModule.sendEvent("onStatus", status)
         }
       }
     }

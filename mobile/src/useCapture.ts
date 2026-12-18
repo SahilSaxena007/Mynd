@@ -101,7 +101,11 @@ export function useCapture(onFiled: () => void) {
       return;
     }
     modeRef.current = initial; setModeState(initial);
-    const status = await Recorder.start(initial);
+    let status = await Recorder.start(initial);
+    // The service starts a moment later; wait for it, so Pause and Done always reach a running recorder.
+    for (let i = 0; i < 30 && !Recorder.status().path; i++) await new Promise((r) => setTimeout(r, 100));
+    const running = Recorder.status();
+    if (running.path) status = running;
     path.current = status.path ?? null;
     uri.current = status.uri ?? null;
     startedAt.current = new Date().toISOString();
