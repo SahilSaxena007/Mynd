@@ -1765,6 +1765,7 @@ when `APP_ENV=staging`); production migrations stay a deliberate step (E3).
   so an open editor sees a conflict rather than overwriting it (UI3).
 - **Not in B3:** moving a waiting item (that is what Quick Calls is for; tapping it opens Quick Calls),
   and teaching a rule from a move (the Quick Calls rule path stays the one way to make a rule).
+
 ### 2026-12-17 — B2-1 Transcription is Deepgram (Nova-3), behind `lib/transcribe/`
 Chosen by the planning session for B2 (settles the beta-spec "open" item without the two-provider
 bake-off; revisit if meeting quality disappoints). Only `lib/transcribe/deepgram.ts` talks to the
