@@ -81,6 +81,7 @@ merges to `main` until Sahil's final walk-through.
   phone, and move one item somewhere else in two taps.
 - **B4, phone:** edit a note on the phone (highlight a word, pick a writing style), open it on the
   laptop and check it looks the same; tap Copy and paste into a message and an email.
+- **B6, phone, 9am:** open Mynd on the phone in the morning: does Today show something you'd forgotten?
 - **Decide where recordings live** (for "play the capture it came from"): a Railway volume, or a
   bucket (Cloudflare R2 / S3) with a key Claude can ask for. Until then notes show the capture's text.
 - **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
@@ -113,6 +114,11 @@ short" only on long notes, and "Where this came from" / "Linked notes" at the bo
 checks (on a real Postgres in CI) and in a browser: a style and highlight set on a phone-sized window
 showed the same on a laptop-sized one, and Copy gave clean plain text plus formatted HTML. Recording
 playback waits for a storage decision (below).
+
+**B6 (Today) is on staging, 2026-12-18.** Today is now the home screen: to-dos due in the next two
+days (read from their own words), one note from 2+ weeks ago brought back (Ideas first, same all
+day), and what was filed since yesterday. Vault moved to `/vault`. Checked: 7 Today checks (on a real
+Postgres in CI) and in a browser. The calendar line ("Before your 2pm call") comes with B7.
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).

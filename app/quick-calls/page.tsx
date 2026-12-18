@@ -80,7 +80,7 @@ function QuickCalls() {
   }
 
   return <main>
-    <Link href="/">← Vault</Link>
+    <Link href="/vault">← Vault</Link>
     <h1>Quick Calls</h1>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}

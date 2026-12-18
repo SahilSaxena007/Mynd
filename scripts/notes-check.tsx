@@ -67,11 +67,11 @@ async function database() {
   const { CHECK_OWNER, withOwner } = await import("../lib/db/owner");
   const q = await import("../lib/db/queries");
   const { withOrganizeCheckSchema } = await import("../lib/db/organize-check-support");
-  const { query } = await import("../lib/db/transaction");
+  const { forceNoteStyle, insertCheckUser } = await import("../lib/db/beta-check-support");
   try {
     await withOrganizeCheckSchema(async () => {
       const other = randomUUID();
-      await query("INSERT INTO users (id) VALUES ($1)", [other]);
+      await insertCheckUser(other);
       const ids = await withOwner(CHECK_OWNER, async () => {
         const folder = await q.createFolder({ name: "Work", slug: "work" });
         const ideas = await q.createFolder({ name: "Ideas", slug: "ideas" });
@@ -86,7 +86,7 @@ async function database() {
         assert.equal(styled.style, "handwritten");
         assert.equal(styled.updatedAt, before.updatedAt);
         assert.equal((await q.updateNoteBody(note.id, "- [x] call Dan", before.updatedAt)).ok, true);
-        await assert.rejects(query("UPDATE notes SET style = 'comic' WHERE id = $1", [note.id]), /notes_style_known/);
+        await assert.rejects(forceNoteStyle(note.id, "comic"), /notes_style_known/);
         const origins = await q.getNoteOrigins(note.id);
         assert.deepEqual(origins.captures.map((c) => c.id), [capture.id]);
         assert.deepEqual(origins.related, [{ id: sibling.id, title: "Podcast", folderName: "Ideas" }]);

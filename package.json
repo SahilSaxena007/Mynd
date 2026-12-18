@@ -35,7 +35,8 @@
     "isolation:check": "tsx scripts/isolation-check.ts",
     "migrate:on-start": "tsx scripts/migrate-on-start.ts",
     "receipt:check": "tsx scripts/receipt-check.ts",
-    "notes:check": "tsx scripts/notes-check.tsx"
+    "notes:check": "tsx scripts/notes-check.tsx",
+    "today:check": "tsx scripts/today-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",

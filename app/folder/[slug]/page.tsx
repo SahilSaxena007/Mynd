@@ -12,7 +12,7 @@ function FolderView({ slug }: { slug: string }) {
   const notes = vault?.notes.filter((note) => note.folderId === folder?.id)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
   return <main>
-    <Link href="/" style={{ display: "inline-block", padding: "12px 0" }}>← Vault</Link>
+    <Link href="/vault" style={{ display: "inline-block", padding: "12px 0" }}>← Vault</Link>
     {error ? <p role="alert">{error}</p> : !vault ? <p role="status">Loading…</p>
       : !folder ? <h1>Folder not found</h1> : <>
         <h1 style={{ borderLeft: `8px solid ${folderColor(folder)}`, paddingLeft: 12 }}>{folder.name}</h1>

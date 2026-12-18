@@ -166,7 +166,7 @@ function NoteView({ id }: { id: string }) {
   return <main className={noteFontVariables} style={{ maxWidth: 680, margin: "0 auto", padding: "0 16px", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.6, background: "white", color: "#222", overflowWrap: "anywhere" }}>
     <style jsx>{`main :global(a) { color: #245bc4; }`}</style>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-      <Link href={folder ? `/folder/${encodeURIComponent(folder.slug)}` : "/"}
+      <Link href={folder ? `/folder/${encodeURIComponent(folder.slug)}` : "/vault"}
         style={{ display: "inline-block", padding: "12px 0" }}>← {folder?.name ?? "Vault"}</Link>
       {note && !editing && <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
         {copied && <span role="status" style={{ fontSize: 14, color: "#555" }}>{copied}</span>}

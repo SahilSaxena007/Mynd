@@ -44,7 +44,7 @@ function Todo() {
     .filter(({ tasks }) => tasks.length)) ?? [];
 
   return <main style={{ maxWidth: 680, margin: "0 auto" }}>
-    <Link href="/">← Vault</Link>
+    <Link href="/vault">← Vault</Link>
     <h1>To do</h1>
     {error && <p role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}

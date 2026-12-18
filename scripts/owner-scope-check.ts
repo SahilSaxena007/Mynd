@@ -7,7 +7,7 @@ import { join } from "node:path";
 const OWNED = ["captures", "folders", "notes", "rules", "quick_calls", "organize_runs", "asks", "model_calls", "capture_items"];
 // Files that are not the app's query layer: test fakes and isolated-schema helpers, the migration.
 const SKIP = new Set(["ask-check-support.ts", "quick-calls-check-support.ts", "organize-check-support.ts",
-  "smoke-support.ts", "schema.sql", "migrate.ts"]);
+  "smoke-support.ts", "beta-check-support.ts", "schema.sql", "migrate.ts"]);
 // Statements that are deliberately unscoped, each with the reason. Matched on their exact opening.
 const ALLOWED = [
   // countModelCallsToday: the service-wide DAILY_CALL_CAP. Returns a count only, never a row.

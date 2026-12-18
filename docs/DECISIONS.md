@@ -1828,3 +1828,17 @@ the format check in `lib/transcribe/wav.ts`.
 - **Not yet: playing the recording.** B2 transcribes the audio and the phone keeps it; the server stores
   no audio. Playback needs a place to keep recordings (a Railway volume, or a bucket such as R2/S3 with
   a key). On the walk-through list as a decision for Sahil.
+
+### 2026-12-18 — B6 Today
+- **Today is the home screen** (`/`); the Vault moved to `/vault` with its own tab (nav: Today, Vault,
+  Ask, Capture, Captures). Back links that said "← Vault" go to `/vault`.
+- **Due soon:** open to-dos whose own words name a day within two days ("today", "tonight",
+  "tomorrow", a weekday, "Dec 20" / "20th of December"), overdue first; "next week" and to-dos with no
+  day are never "due". Read on the device from the vault; no model. A written date beats a weekday.
+- **From a while ago:** one note untouched for 14+ days, from Ideas when there are any, otherwise any
+  folder; empty notes skipped. Picked by a hash of the device's local date, so it is the same all day
+  and different tomorrow. This is the "something you'd forgotten" in B6's done-when.
+- **Filed since yesterday:** the B3 receipt items of captures filed since the device's start of
+  yesterday (at most a week back), each with where it went, linking to its receipt.
+- **Before your 2pm call:** needs the calendar; arrives with B7.
+- Test-only SQL for the beta checks lives in `lib/db/beta-check-support.ts` (AGENTS: all SQL in lib/db).

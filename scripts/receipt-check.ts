@@ -10,7 +10,7 @@ import { CHECK_OWNER, withOwner } from "../lib/db/owner";
 import { createFolder, createNote, getNote, insertCapture, listOpenQuickCalls, resolveQuickCall, updateNoteBody } from "../lib/db/queries";
 import { getReceipt, moveCaptureItem } from "../lib/db/receipts";
 import { injectOrganizeFailure, withOrganizeCheckSchema } from "../lib/db/organize-check-support";
-import { query } from "../lib/db/transaction";
+import { countAllCaptureItems, countSourceLinks, insertCheckUser } from "../lib/db/beta-check-support";
 import { resolveCoverage } from "../lib/organizer/coverage";
 import { buildRefs } from "../lib/organizer/refs";
 import type { Placement } from "../lib/organizer/route-types";
@@ -55,7 +55,7 @@ async function database() {
   ];
   await withOrganizeCheckSchema(async () => {
     const other = randomUUID();
-    await query("INSERT INTO users (id) VALUES ($1)", [other]);
+    await insertCheckUser(other);
     const ids = await withOwner(CHECK_OWNER, async () => {
       const capture = await insertCapture({ body, capturedAt: date });
       const work = await createFolder({ name: "Work", slug: "work" });
@@ -95,8 +95,7 @@ async function database() {
       assert.equal((await getNote(danNote))!.body, `${danBefore}\n- [ ] Buy oat milk.`);
       const after = (await getReceipt(capture.id))!.items[1].destination;
       assert.ok(after.kind === "note" && after.noteId === danNote && after.moved);
-      assert.equal((await query<{ count: number }>("SELECT count(*)::int AS count FROM note_sources WHERE note_id = $1 AND capture_id = $2",
-        [danNote, capture.id])).rows[0].count, 1);
+      assert.equal(await countSourceLinks(danNote, capture.id), 1);
       pass("a move writes the block to the new note and takes exactly it out of the old one, in one go");
 
       const fresh = await moveCaptureItem(dan.id, { folderId: ideas.id });
@@ -146,7 +145,7 @@ async function database() {
         placements: [sure("I1", "X1", "Buy oat milk.")] });
       await injectOrganizeFailure();
       await assert.rejects(applyPlan(run, plan), /injected organize failure/);
-      assert.equal((await query<{ count: number }>("SELECT count(*)::int AS count FROM capture_items")).rows[0].count, 0);
+      assert.equal(await countAllCaptureItems(), 0);
     });
   });
   pass("a failed organise run leaves no receipt rows, like every other write");
