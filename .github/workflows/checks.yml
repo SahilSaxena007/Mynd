@@ -23,6 +23,7 @@ jobs:
       - run: npm run waitlist:check
       - run: npm run receipt:check
       - run: npm run transcribe:check
+      - run: npm run app-sign-in:check
       - run: node --import tsx --test lib/model/model.test.ts
   # B1: the checks that need a real database, against a throwaway Postgres that exists only for this
   # job. Never a Railway database.

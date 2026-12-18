@@ -34,7 +34,8 @@
     "owner-scope:check": "tsx scripts/owner-scope-check.ts",
     "isolation:check": "tsx scripts/isolation-check.ts",
     "migrate:on-start": "tsx scripts/migrate-on-start.ts",
-    "receipt:check": "tsx scripts/receipt-check.ts"
+    "receipt:check": "tsx scripts/receipt-check.ts",
+    "app-sign-in:check": "tsx scripts/app-sign-in-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",

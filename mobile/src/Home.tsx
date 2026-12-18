@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Recorder, type PendingRecording } from "../modules/mynd-recorder";
 import { fileRecording, FileError, type Mode } from "./api";
+import { signOut } from "./auth";
 import { CaptureSheet } from "./CaptureSheet";
 import { Wordmark } from "./Logo";
 import { colors } from "./theme";
@@ -90,6 +91,9 @@ export function Home() {
           </View>
         ) : null}
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        <Pressable onPress={() => void signOut()} disabled={capture.phase !== "idle"} accessibilityRole="button" style={styles.signOut}>
+          <Text style={styles.signOutText}>Sign out</Text>
+        </Pressable>
       </ScrollView>
 
       <View style={styles.bar}>
@@ -122,6 +126,8 @@ const styles = StyleSheet.create({
   smallButtonText: { fontSize: 14, fontWeight: "600", color: colors.violetDeep },
   small: { fontSize: 12, color: colors.muted },
   notice: { fontSize: 14, color: colors.body },
+  signOut: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginTop: 24 },
+  signOutText: { fontSize: 14, color: colors.muted, textDecorationLine: "underline" },
   bar: {
     position: "absolute", left: 0, right: 0, bottom: 0, height: 112, backgroundColor: colors.white,
     borderTopWidth: 1, borderTopColor: colors.line, alignItems: "center", justifyContent: "flex-start",
