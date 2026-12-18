@@ -1806,3 +1806,25 @@ About 58 MB per 30 minutes. Chosen because it needs no encoder in the native cod
 compiled in Claude's sessions (no Android SDK host), and it is what the provider reads best. If uploads
 on mobile data prove slow, move the service to AAC (MediaCodec) — server side would need no change but
 the format check in `lib/transcribe/wav.ts`.
+
+### 2026-12-18 — B4 Notes you want to open
+- **Storage (the spec's default):** notes stay Markdown, so the organiser and Ask keep reading plain
+  text. Two marks are added: `++underline++` and `==highlight==` (`=={green}…==`, also blue and pink;
+  yellow is the default). They only count with words hard against them, so `C++`, `i++`, `a == b`,
+  code and unknown colours stay literal; raw HTML is still never rendered (`skipHtml`).
+- **Writing styles:** Clean, Classic, Bold display, Typewriter, Handwritten, stored per note
+  (`notes.style`, checked by the database). Changing it never bumps `updated_at`, so it cannot
+  conflict with an open edit. Typewriter and Handwritten use Courier Prime and Caveat, self-hosted at
+  build time by next/font (no request to Google when reading).
+- **Editing:** still the Markdown text box, now with a toolbar (heading, bold, italic, underline,
+  bullets, four highlights) that wraps the selected words, never the spaces round them; a second tap
+  takes the format off. Chosen over a rich-text editor: one less dependency and the stored text stays
+  exactly what the person sees in the box. Revisit if the phone test finds it fiddly.
+- **Copy** (top of the note) puts the note on the clipboard twice: formatted (HTML) and plain text with
+  no Markdown marks, to-dos as ☐/☑, so it pastes cleanly into mail, Docs or a chat.
+- **"In short"** shows only on notes of 250 words or more.
+- **At the bottom:** "Where this came from" (each source capture, linked to its receipt) and "Linked
+  notes" (other notes the same captures fed). Meetings join this list in B5.
+- **Not yet: playing the recording.** B2 transcribes the audio and the phone keeps it; the server stores
+  no audio. Playback needs a place to keep recordings (a Railway volume, or a bucket such as R2/S3 with
+  a key). On the walk-through list as a decision for Sahil.

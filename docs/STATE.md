@@ -79,6 +79,10 @@ merges to `main` until Sahil's final walk-through.
   verification before the beta opens.
 - **B3, phone:** after the first organise run on staging, open Captures → "See where it went →" on the
   phone, and move one item somewhere else in two taps.
+- **B4, phone:** edit a note on the phone (highlight a word, pick a writing style), open it on the
+  laptop and check it looks the same; tap Copy and paste into a message and an email.
+- **Decide where recordings live** (for "play the capture it came from"): a Railway volume, or a
+  bucket (Cloudflare R2 / S3) with a key Claude can ask for. Until then notes show the capture's text.
 - **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
   (or set the same pre-deploy command there). Until then a sign-up on production's `/join` fails.
   Staging is done: its Railway pre-deploy command runs `npm run db:migrate` on every deploy, and on
@@ -102,6 +106,13 @@ test captures in the original vault (test data only).
 filed capture and where it went; a wrong one moves in two taps, taking exactly its block out of the old
 note. Checked: 11 receipt checks (on a real Postgres in CI), and the screen in a browser against a local
 server. On staging it shows once the first organise run files something there (no cron on staging).
+
+**B4 (notes you want to open) is on staging, 2026-12-18.** Formatting toolbar (heading, bold, italic,
+underline, bullets, four highlights), five writing styles per note, Copy (formatted and plain), "In
+short" only on long notes, and "Where this came from" / "Linked notes" at the bottom. Checked: 9 note
+checks (on a real Postgres in CI) and in a browser: a style and highlight set on a phone-sized window
+showed the same on a laptop-sized one, and Copy gave clean plain text plus formatted HTML. Recording
+playback waits for a storage decision (below).
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).

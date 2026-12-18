@@ -1,6 +1,7 @@
 import { insertNoteBlock } from "../organizer/note-body";
 import { assertOutsideTransaction, query, withTransaction } from "./transaction";
 import { ownerId } from "./owner";
+import type { NoteStyle } from "../note-styles";
 import type {
   Ask, AskInput, Capture, CaptureInput, Folder, FolderInput, Note, NoteInput,
   NoteMeta, NoteSummary, Rule, RuleInput, ModelCallInput, QuickCall, QuickCallInput, QuickCallResolution, OrganizeRun, OrganizeRunInput,
@@ -202,10 +203,10 @@ export async function getNoteSummaries(): Promise<NoteSummary[]> {
 }
 
 // Preserve microseconds: pg's Date parser truncates the save version to milliseconds.
-const editableNoteColumns = `id, folder_id AS "folderId", title, summary, body,
+const editableNoteColumns = `id, folder_id AS "folderId", title, summary, body, style,
   created_at AS "createdAt",
   to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updatedAt"`;
-type EditableNote = Omit<Note, "updatedAt"> & { updatedAt: string };
+type EditableNote = Omit<Note, "updatedAt"> & { updatedAt: string; style: NoteStyle };
 
 export async function getEditableNotes(): Promise<EditableNote[]> {
   return (await query<EditableNote>(`SELECT ${editableNoteColumns} FROM notes WHERE owner_id = $1 ORDER BY created_at, id`, [ownerId()])).rows;
@@ -236,6 +237,32 @@ export async function updateNoteBody(id: string, body: string, expectedUpdatedAt
     [id, body, owner])).rows[0];
     return { ok: true, note };
   });
+}
+
+// B4: the style is presentation only, so it never bumps updated_at or conflicts with an open edit.
+export async function updateNoteStyle(id: string, style: NoteStyle): Promise<EditableNote | null> {
+  return (await query<EditableNote>(`UPDATE notes SET style = $2 WHERE id = $1 AND owner_id = $3
+    RETURNING ${editableNoteColumns}`, [id, style, ownerId()])).rows[0] ?? null;
+}
+
+export type NoteOrigins = {
+  captures: { id: string; body: string; capturedAt: Date; kind: string }[];
+  related: { id: string; title: string; folderName: string }[];
+};
+
+// B4: what a note came from (its captures) and the other notes those captures also fed.
+export async function getNoteOrigins(id: string): Promise<NoteOrigins> {
+  const owner = ownerId();
+  const captures = (await query<NoteOrigins["captures"][number]>(`SELECT c.id, c.body, c.captured_at AS "capturedAt", c.kind
+    FROM note_sources s JOIN captures c ON c.id = s.capture_id AND c.owner_id = $2
+    JOIN notes n ON n.id = s.note_id AND n.owner_id = $2
+    WHERE s.note_id = $1 ORDER BY c.captured_at DESC, c.id LIMIT 20`, [id, owner])).rows;
+  const related = (await query<NoteOrigins["related"][number]>(`SELECT DISTINCT n.id, n.title, f.name AS "folderName"
+    FROM note_sources mine JOIN note_sources theirs ON theirs.capture_id = mine.capture_id AND theirs.note_id <> mine.note_id
+    JOIN notes n ON n.id = theirs.note_id AND n.owner_id = $2 JOIN folders f ON f.id = n.folder_id AND f.owner_id = $2
+    JOIN notes me ON me.id = mine.note_id AND me.owner_id = $2
+    WHERE mine.note_id = $1 ORDER BY f.name, n.title LIMIT 20`, [id, owner])).rows;
+  return { captures, related };
 }
 
 export async function countOpenQuickCalls(): Promise<number> {

@@ -210,3 +210,13 @@ CREATE TABLE IF NOT EXISTS capture_items (
 );
 CREATE INDEX IF NOT EXISTS capture_items_owner_id_idx ON capture_items (owner_id);
 CREATE INDEX IF NOT EXISTS capture_items_quick_call_id_idx ON capture_items (quick_call_id);
+
+-- B4: each note's writing style (lib/note-styles.ts). One setting per note, so it looks the same on
+-- every device. Changing it does not touch updated_at, so it never conflicts with an open edit.
+ALTER TABLE notes ADD COLUMN IF NOT EXISTS style text NOT NULL DEFAULT 'clean';
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'notes_style_known' AND conrelid = 'notes'::regclass) THEN
+    ALTER TABLE notes ADD CONSTRAINT notes_style_known
+      CHECK (style IN ('clean', 'classic', 'display', 'typewriter', 'handwritten'));
+  END IF;
+END $$;

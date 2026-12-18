@@ -1,5 +1,6 @@
 import { withAuth } from "@/lib/auth";
-import { getNote, updateNoteBody } from "@/lib/db/queries";
+import { getNote, getNoteOrigins, updateNoteBody, updateNoteStyle } from "@/lib/db/queries";
+import { isNoteStyle } from "@/lib/note-styles";
 
 type Context = { params: Promise<{ id: string }> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -9,7 +10,7 @@ export async function GET(req: Request, context: Context) {
   return withAuth(async () => {
     const { id } = await context.params;
     const note = uuid.test(id) ? await getNote(id, true) : null;
-    return note ? Response.json({ note }, { headers })
+    return note ? Response.json({ note, origins: await getNoteOrigins(id) }, { headers })
       : Response.json({ error: "Note not found." }, { status: 404, headers });
   })(req);
 }
@@ -19,6 +20,15 @@ export async function PATCH(req: Request, context: Context) {
     let input: unknown;
     try { input = await req.json(); } catch {
       return Response.json({ error: "Invalid JSON." }, { status: 400, headers });
+    }
+    // B4: a style change comes alone and needs no timestamp: it never touches the text.
+    if (input && typeof input === "object" && "style" in input) {
+      if (Object.keys(input).length !== 1 || !isNoteStyle(input.style)) {
+        return Response.json({ error: "Style must be one of clean, classic, display, typewriter, handwritten, sent alone." }, { status: 400, headers });
+      }
+      const { id } = await context.params;
+      const note = uuid.test(id) ? await updateNoteStyle(id, input.style) : null;
+      return note ? Response.json({ note }, { headers }) : Response.json({ error: "Note not found." }, { status: 404, headers });
     }
     if (!input || typeof input !== "object" || !("body" in input) || typeof input.body !== "string"
       || !input.body.trim() || input.body.length > 200_000) {
