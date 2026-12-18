@@ -62,7 +62,6 @@ merges to `main` until Sahil's final walk-through.
   seed reached production by mistake on 2026-12-17 (planning session reports Sahil saw it appear).
 - Staging check 3: the production token does not unlock staging, and the staging token does not unlock
   production; the staging test capture is not in production's Captures.
-- Confirm the first organise run on staging succeeds (split and route models live).
 - **B1, needs Sahil:** set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the staging app (redirect
   URI `https://mynd-staging.up.railway.app/api/auth/google/callback`), then sign in with Google on the
   phone and on the laptop: you land on an empty vault with seven starter folders (staging only
@@ -77,7 +76,7 @@ merges to `main` until Sahil's final walk-through.
 - **Pre-launch: Google app verification.** The OAuth consent screen is in Testing mode: at most 100 test
   users, and stored refresh tokens expire after 7 days (B7's calendar needs them). Submit for
   verification before the beta opens.
-- **B3, phone:** after the first organise run on staging, open Captures → "See where it went →" on the
+- **B3, phone:** open Captures → "See where it went →" on the
   phone, and move one item somewhere else in two taps.
 - **B4, phone:** edit a note on the phone (highlight a word, pick a writing style), open it on the
   laptop and check it looks the same; tap Copy and paste into a message and an email.
@@ -95,7 +94,8 @@ merges to `main` until Sahil's final walk-through.
   check its attendees are offered as names.
 - **B8, phone:** on the phone, open the staging site in Chrome → menu → Install app (Add to Home
   screen). Then in YouTube, Share → Mynd staging: the screen says "Saved to Mynd" with the video's title
-  and thumbnail. After the next organise run it is filed in a note, thumbnail showing.
+  and thumbnail. After the next cron run (07:00 or 19:00 UTC) it is filed, or waits in Quick Calls if
+  Mynd isn't sure where; once filed, the note shows its thumbnail.
 - **B8, Android app (B2 session):** add a share intent (`text/plain`) to the Expo app that sends the
   shared text to `POST /api/captures/link` as `{ "text": …, "device": "phone" }`, so the native app is
   in the Share menu too.
@@ -162,6 +162,12 @@ when the router drops it), the share screen in a browser against a local server,
 the same video shared again as a youtube.com link returned the same capture. That test capture (Rick
 Astley, "Never Gonna Give You Up") waits in staging's original vault for the first organise run. The Expo app's own
 share intent is for the B2 session (walk-through list).
+
+**Staging organises on a cron, checked 2026-12-18.** Staging's cron service (07:00 and 19:00 UTC)
+ran at 07:04 UTC: status ok, 9 captures, 2 items filed into a new note, 7 sent to Quick Calls as
+unsure (the staging vault is nearly empty), $0.028. So the split and route models work live (closes
+B0's pending item). The shared YouTube video went through as one item, title and link together, to a
+Quick Call, and its receipt shows it.
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).

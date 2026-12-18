@@ -1915,10 +1915,10 @@ the format check in `lib/transcribe/wav.ts`.
 - **Shared once.** The same video shared again within ten minutes returns the first capture (a per-owner,
   per-link lock makes simultaneous shares wait for each other).
 
-### 2026-12-18 — Staging gets its own organise cron, hourly
-Sahil chose a staging cron (relayed by the planning session). It is a separate Railway service in the
-staging environment built from the `staging` branch with `railway.cron.json` as its config file, so it
-never inherits the web service's start command, healthcheck or migration from `railway.json`. Hourly
-rather than production's 07:00/19:00 UTC so that shares and captures made while testing get filed
-within the hour; an empty run makes no model call, and the staging caps (`DAILY_CALL_CAP` 100,
-`MAX_CALLS_PER_RUN` 20) still apply. Production's cron is untouched.
+### 2026-12-18 — Staging organise cron: already there; hourly is optional
+Sahil chose a staging cron (relayed by the planning session). One already runs in the staging
+environment on production's schedule: its first run (2026-12-18 07:04 UTC, trigger `cron`, status ok,
+9 captures, $0.028) filed staging's captures with the live models. `railway.cron.json` is there if
+staging should run hourly while testing: setting it as that service's config file runs
+`npm run organize:cron` hourly without inheriting the web service's start command, healthcheck or
+migration from `railway.json`. Production's cron is untouched.

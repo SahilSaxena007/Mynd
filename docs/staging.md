@@ -41,12 +41,12 @@ and still returns only `{"ok":true}`.
      | `MAX_CALLS_PER_RUN` | `20` |
 
    - Settings → Networking → **Generate Domain**. That is the staging URL.
-4. On the **cron service** in `staging`: branch `staging`, Settings → Config-as-code path
-   **`/railway.cron.json`** (it runs `npm run organize:cron`, hourly, with no web server, healthcheck
-   or migration; without it the service would pick up `railway.json` and start the web app), and the
-   same variables as the staging app (the `DATABASE_URL` reference above, `APP_ENV`, model settings,
-   caps and key). An hourly run with an empty inbox costs nothing; hourly instead of production's
-   twice a day so things shared or captured on staging are filed while you're testing.
+4. On the **cron service** in `staging`: branch `staging`, the same `DATABASE_URL` reference as above,
+   and the same `APP_ENV`, caps and key. It exists and runs on production's schedule (07:00 and 19:00
+   UTC); its first run, 2026-12-18 07:04 UTC, filed staging's captures. Optional: to run it hourly
+   while testing, set its Settings → Config-as-code path to **`/railway.cron.json`** (runs
+   `npm run organize:cron` hourly, with no web server, healthcheck or migration). An empty run costs
+   nothing.
 5. In the Anthropic console, the provider-side monthly cap covers both environments (same key). Lower
    it if needed; the code caps above apply per environment because each has its own `model_calls`.
 
