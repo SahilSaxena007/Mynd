@@ -28,6 +28,12 @@ aeefc9e4, points at staging). **Not yet checked:** the live relay against Deepgr
 test is Sahil's:** a 30-minute recording with the screen locked on the OnePlus arrives whole.
 Staging needs `DEEPGRAM_API_KEY`, `TRANSCRIBE_MAX_SECONDS_PER_CAPTURE=5400`,
 `TRANSCRIBE_DAILY_SECONDS_CAP=14400`.
+- Build 2, versionCode 2 (cd5de98d): fixes "No connection" on every upload (B2-8):
+  https://expo.dev/artifacts/eas/wLs4EhNGvJ7uRfp8GD1KU3Yqo3ZD2dv3qSttvIdZXmE.apk
+- Build 3, versionCode 3 (552fc12c): adds Sign in with Google (B2-9). It reuses the web Google client
+  and the same redirect URI, so nothing changes in Google Cloud. To reach the old token field, hold the
+  wordmark for 1.5 s. Sign out is on the home screen. Checked on staging: the start route sets the app
+  challenge cookie, and exchange rejects bad input. Not yet checked: the full round trip on the phone.
 
 ## What works today
 
