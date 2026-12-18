@@ -1,5 +1,6 @@
 import { insertIntoNote, createNote, insertQuickCall, linkNoteToCapture, markCaptureProcessed } from "../db/queries";
 import { withTransaction } from "../db/transaction";
+import { recordCaptureItem } from "../db/receipts";
 import { lockOrganizerCaptures, lockOrganizerTargets } from "../db/organizer-targets";
 import { isDeepStrictEqual } from "node:util";
 import { newNoteBody } from "./note-body";
@@ -92,7 +93,20 @@ export async function applyPlan(refs: RunRefs, resolved: ResolvedPlan, exact = f
       if (!noteId) throw new Error("Resolved note is missing.");
       await linkNoteToCapture(noteId, entry.item.captureId);
     }
-    for (const call of plan.queued) await insertQuickCall(call);
+    const quickCallIds = new Map<string, string>();
+    for (const call of plan.queued) quickCallIds.set(call.item, (await insertQuickCall(call)).id);
+    // B3: one receipt row per item, in the order the capture said them, in this same transaction.
+    const positions = new Map<string, number>();
+    for (const item of refs.items) {
+      const position = (positions.get(item.captureId) ?? 0) + 1;
+      positions.set(item.captureId, position);
+      const filed = plan.filed.find((entry) => entry.item.ref === item.ref);
+      const quickCallId = quickCallIds.get(item.ref) ?? null;
+      if (!filed && !quickCallId) throw new Error("Item has no destination; nothing was written.");
+      await recordCaptureItem({ captureId: item.captureId, position, itemText: item.text,
+        noteId: filed ? noteIds.get(filed.note) ?? null : null, section: filed?.section.trim() ?? "",
+        written: filed?.markdown ?? null, quickCallId: filed ? null : quickCallId });
+    }
     for (const capture of refs.captures) await markCaptureProcessed(capture.id);
     return plan;
   });

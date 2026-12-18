@@ -119,8 +119,12 @@ export async function resolveQuickCall(id: string, resolution: QuickCallResoluti
         note = await createNote({ folderId: folder.id, title: resolution.newNoteTitle, body: "" });
       }
       const checklist = /^\s*[-*+] \[[ xX]\](?:\s|$)/m.test(note.body);
-      await appendToNote(note.id, `${checklist ? "- [ ] " : ""}${call.itemText}`);
+      const written = `${checklist ? "- [ ] " : ""}${call.itemText}`;
+      await appendToNote(note.id, written);
       await linkNoteToCapture(note.id, call.captureId);
+      // B3: the receipt now shows where the waiting item went.
+      await query(`UPDATE capture_items SET note_id = $2, written = $3
+        WHERE quick_call_id = $1 AND note_id IS NULL AND owner_id = $4`, [id, note.id, written, owner]);
     }
     await query("UPDATE quick_calls SET status = $2, resolved_at = now() WHERE id = $1 AND owner_id = $3",
       [id, resolution.action === "dismiss" ? "dismissed" : "resolved", owner]);

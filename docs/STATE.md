@@ -59,6 +59,11 @@ merges to `main` until Sahil's final walk-through.
   (`https://mynd-production-c3eb.up.railway.app/api/auth/google/callback`); decide whether
   `SIGNUPS_OPEN` is on (default off: only you, plus whoever B9 lets in). The old access token keeps
   working for your vault, so the Android build doesn't break on the day.
+- **Pre-launch: Google app verification.** The OAuth consent screen is in Testing mode: at most 100 test
+  users, and stored refresh tokens expire after 7 days (B7's calendar needs them). Submit for
+  verification before the beta opens.
+- **B3, phone:** after the first organise run on staging, open Captures → "See where it went →" on the
+  phone, and move one item somewhere else in two taps.
 - **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
   (or set the same pre-deploy command there). Until then a sign-up on production's `/join` fails.
   Staging is done: its Railway pre-deploy command runs `npm run db:migrate` on every deploy, and on
@@ -77,6 +82,11 @@ staging itself. This session's network proxy supplies the staging token and drop
 on staging is the live check (below). Google sign-in answers 503 on staging until the two Google
 variables are set. Staging now holds throwaway test accounts and a few "alpha/bravo/dbg secret"
 test captures in the original vault (test data only).
+
+**B3 (the receipt) is on staging, 2026-12-18.** Captures → "See where it went →" shows each item of a
+filed capture and where it went; a wrong one moves in two taps, taking exactly its block out of the old
+note. Checked: 11 receipt checks (on a real Postgres in CI), and the screen in a browser against a local
+server. On staging it shows once the first organise run files something there (no cron on staging).
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).
@@ -126,6 +136,8 @@ spend           $0.473 across 98 model calls, all time
 - **One user never reads or writes another's vault.** Every query in `lib/db/` takes its owner from
   the request's scope and refuses to run without one; CI fails on owner-table SQL without `owner_id`;
   the database refuses a note in another owner's folder (B1).
+- **A move never loses words.** The item is written to its new place before exactly its block is taken
+  out of the old note, in one transaction; if the old note no longer holds it unchanged, it is left alone (B3).
 - **Nothing ever deletes a capture.** No DELETE statement anywhere in the repo.
 - **Spending is capped** per call, per run and per day, and fails closed if a limit is missing.
 - **Asking never writes to the vault** — one `asks` row and one `model_calls` row, nothing else.

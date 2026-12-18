@@ -1746,3 +1746,22 @@ when `APP_ENV=staging`); production migrations stay a deliberate step (E3).
   is checked over HTTP without a second Google account. 404 anywhere else.
 - **CI** now also runs the database checks (smoke, isolation, organiser) against a throwaway Postgres
   service — never a Railway database.
+
+### 2026-12-18 — B3 The receipt
+- **What is recorded:** one `capture_items` row per item a capture was split into, written in the
+  organise run's own transaction: the note and section it went to and the exact block written, or the
+  Quick Call it waits as. A failed run leaves none (checked). Filing a Quick Call by hand updates the row.
+  Captures filed before B3 have no rows; their receipt lists the notes they reached (from note_sources).
+- **Where it shows:** Captures → "See where it went →" on every filed capture opens `/captures/<id>`:
+  "You said N things. Here's where each one went.", one chip per item, in the order said, "Every word you
+  said is kept" (the capture, whole), and "Something went to the wrong place". Chosen over showing it in
+  the capture sheet because filing happens later, in the cron; B6's Today will point at new receipts.
+- **Moving, two taps:** tap the chip, tap the note it belongs in (or "+ New note in <folder>", titled
+  from the item's first words). One transaction: the block is appended to the new place first, then taken
+  out of the old note only if that exact block is there exactly once, on whole lines; every other byte of
+  the old note is kept and checked. If the person edited it since (or the words appear twice), the old
+  note is left as it is and the screen says so: nothing is ever lost. This is a person's edit, so it does
+  not break "the organiser only appends". Both notes are locked in id order; a move bumps `updated_at`,
+  so an open editor sees a conflict rather than overwriting it (UI3).
+- **Not in B3:** moving a waiting item (that is what Quick Calls is for; tapping it opens Quick Calls),
+  and teaching a rule from a move (the Quick Calls rule path stays the one way to make a rule).

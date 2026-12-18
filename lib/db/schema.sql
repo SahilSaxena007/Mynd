@@ -186,3 +186,27 @@ CREATE TABLE IF NOT EXISTS transcribe_calls (
 );
 CREATE INDEX IF NOT EXISTS transcribe_calls_created_at_idx ON transcribe_calls (created_at);
 ALTER TABLE transcribe_calls ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id);
+
+-- B3: the receipt. One row per item a capture was split into, written in the organise run's own
+-- transaction: where it went (a note and section) or that it waits as a Quick Call. `written` is the
+-- exact block the organiser put in the note, so a move can take out precisely that and nothing else.
+-- Captures filed before B3 have no rows; their receipt falls back to note_sources.
+CREATE TABLE IF NOT EXISTS capture_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id),
+  capture_id uuid NOT NULL REFERENCES captures(id),
+  position integer NOT NULL CHECK (position >= 1),
+  item_text text NOT NULL,
+  note_id uuid REFERENCES notes(id),
+  section text NOT NULL DEFAULT '',
+  written text,
+  quick_call_id uuid REFERENCES quick_calls(id),
+  moved_from_note_id uuid REFERENCES notes(id),
+  moved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (capture_id, position),
+  CHECK ((note_id IS NULL) = (written IS NULL)),
+  CHECK (note_id IS NOT NULL OR quick_call_id IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS capture_items_owner_id_idx ON capture_items (owner_id);
+CREATE INDEX IF NOT EXISTS capture_items_quick_call_id_idx ON capture_items (quick_call_id);

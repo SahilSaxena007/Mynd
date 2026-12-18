@@ -94,6 +94,13 @@ export function quickCallsCheckDatabase() {
       }
       return rows([]);
     }
+    if (text.startsWith("UPDATE capture_items SET note_id = $2, written = $3 WHERE quick_call_id = $1")) {
+      // B3: the receipt follows a filed Quick Call, in the same transaction. This fake holds no receipt rows.
+      assert.ok(inTransaction && locked!.has(String(values[0])));
+      assert.match(text, /AND note_id IS NULL AND owner_id = \$4$/);
+      assert.equal(values[3], CHECK_OWNER);
+      return rows([]);
+    }
     if (text === "UPDATE quick_calls SET status = $2, resolved_at = now() WHERE id = $1 AND owner_id = $3") {
       assert.ok(inTransaction && locked!.has(String(values[0])));
       const target = state.calls.find((entry) => entry.id === values[0])!;
