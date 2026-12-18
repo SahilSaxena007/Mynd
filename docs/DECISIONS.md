@@ -1929,3 +1929,11 @@ phone upload in flight ("No connection. Your recording is saved on this phone").
 lists `watchPatterns` (the app's code, scripts, jobs, server and package files), so a commit touching
 only `docs/`, `mobile/` or Markdown does not redeploy. While Sahil is testing on the phone, app changes
 go to `staging` in one push, not several, and he is told before it happens.
+
+### 2026-12-18 — OWNER_EMAIL claims the original vault even after an early sign-in
+On staging, Sahil signed in with Google before `OWNER_EMAIL` was set, so his Google account got a new,
+separate account while the phone app (old token) kept filing into the original vault. Now, while the
+original vault is unclaimed, a sign-in by the `OWNER_EMAIL` Google account moves that Google identity
+onto the original vault in one transaction; the separate account keeps its rows (no DELETE) but can't
+be signed into again, and its sessions are revoked. Production benefits too: an early sign-in there
+can't lock the owner out of their own vault. Checked in `isolation:check`.

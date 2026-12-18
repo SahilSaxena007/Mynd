@@ -112,12 +112,17 @@ async function main() {
       const stranger = await findOrCreateGoogleUser({ ...google, sub: "google-sub-2", email: "someone@example.com" }, "owner@example.com");
       assert.notEqual(stranger.id, legacy.id);
       assert.equal(stranger.legacyOwner, false);
+      // The owner signed in before OWNER_EMAIL was set: a separate account was made for them.
+      const early = await findOrCreateGoogleUser(google, "");
+      assert.notEqual(early.id, legacy.id);
+      const earlyToken = await createSession(early.id);
       const owner = await findOrCreateGoogleUser(google, "owner@example.com");
       assert.equal(owner.id, legacy.id);
+      assert.equal(await findSessionUser(earlyToken), null);
       assert.equal((await findOrCreateGoogleUser(google, "owner@example.com")).id, legacy.id);
       const late = await findOrCreateGoogleUser({ ...google, sub: "google-sub-3" }, "owner@example.com");
       assert.notEqual(late.id, legacy.id);
-      pass("only OWNER_EMAIL claims the existing vault, once; any other Google account gets a new one");
+      pass("only OWNER_EMAIL claims the existing vault, once, even after an early sign-in made it a separate account (whose sessions end); any other Google account gets a new one");
 
       // S8-1 verification 4: the cron runs users one at a time; one failing leaves the other written.
       Object.assign(process.env, { ORGANIZE_MODEL: model, ROUTE_MODEL: model, ROUTE_THINKING_BUDGET: "2048", USER_TIMEZONE: "Europe/London" });

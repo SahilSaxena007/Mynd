@@ -42,14 +42,24 @@ export async function findUserByGoogleSub(sub: string): Promise<User | null> {
 // claimed only by the one email named in OWNER_EMAIL, and only while unclaimed.
 export async function findOrCreateGoogleUser(input: { sub: string; email: string; name: string | null },
   ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase()): Promise<User> {
+  if (ownerEmail && input.email.toLowerCase() === ownerEmail) {
+    // The owner's Google account opens the original vault while it is unclaimed, even if an earlier
+    // sign-in (before OWNER_EMAIL was set) gave that Google account a separate, new account. The
+    // identity moves to the original vault; the separate account keeps its rows (nothing is deleted)
+    // but can't be signed into again, and its sessions end.
+    const claimed = await withTransaction(async () => {
+      const legacy = (await query<{ id: string }>(`SELECT id FROM users WHERE legacy_owner AND google_sub IS NULL FOR UPDATE`)).rows[0];
+      if (!legacy) return null;
+      const earlier = (await query<{ id: string }>(`UPDATE users SET google_sub = NULL WHERE google_sub = $1 RETURNING id`, [input.sub])).rows[0];
+      if (earlier) await query("UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL", [earlier.id]);
+      return (await query<User>(`UPDATE users SET google_sub = $1, email = $2, name = $3 WHERE id = $4 RETURNING ${userColumns}`,
+        [input.sub, input.email, input.name, legacy.id])).rows[0];
+    });
+    if (claimed) return claimed;
+  }
   const existing = (await query<User>(`UPDATE users SET email = $2, name = COALESCE($3, name)
     WHERE google_sub = $1 RETURNING ${userColumns}`, [input.sub, input.email, input.name])).rows[0];
   if (existing) return existing;
-  if (ownerEmail && input.email.toLowerCase() === ownerEmail) {
-    const claimed = (await query<User>(`UPDATE users SET google_sub = $1, email = $2, name = $3
-      WHERE legacy_owner AND google_sub IS NULL RETURNING ${userColumns}`, [input.sub, input.email, input.name])).rows[0];
-    if (claimed) return claimed;
-  }
   return createUser({ googleSub: input.sub, email: input.email, name: input.name, testUser: false });
 }
 
