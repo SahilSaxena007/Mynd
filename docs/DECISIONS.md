@@ -1937,3 +1937,20 @@ original vault is unclaimed, a sign-in by the `OWNER_EMAIL` Google account moves
 onto the original vault in one transaction; the separate account keeps its rows (no DELETE) but can't
 be signed into again, and its sessions are revoked. Production benefits too: an early sign-in there
 can't lock the owner out of their own vault. Checked in `isolation:check`.
+
+### 2026-12-18 — B2-8 Android uploads use React Native's fetch
+Expo SDK 58 installs `expo/fetch` as the global `fetch`; its FormData converter rejects React Native's
+`{ uri, name, type }` file part, so every upload failed (and was shown as "No connection").
+`EXPO_PUBLIC_USE_RN_FETCH=1` in `mobile/eas.json` keeps RN's native fetch, which streams the WAV from
+disk instead of loading 58 MB into JS (checked: `expo/fetch` is absent from the bundle). Upload errors
+now show the underlying reason.
+
+### 2026-12-18 — B2-9 The Android app signs in with Google through B1's web flow
+The app opens `/api/auth/google/start?app_challenge=C` in a browser tab; after Google, the callback
+sends it to `mynd://signed-in#code=…` instead of `/signed-in`. The code is the new session token sealed
+(AES-GCM, key derived from `GOOGLE_CLIENT_SECRET`) with C and a five-minute expiry; `POST
+/api/auth/app/exchange` opens it only with the verifier, which never leaves the phone (the PKCE idea),
+so another app catching the `mynd://` link gets nothing usable. Same Google client and redirect URI as
+the web: no Google Cloud change. Who may sign up follows B1 (`signupsOpen`). The vault-token screen
+stays as a hidden fallback (hold the logo for 1.5 s). A 401 returns the app to sign-in; recordings stay.
+`app-sign-in:check` covers the code.

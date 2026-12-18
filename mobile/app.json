@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mynd",
     "slug": "mynd",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#F6F5F2",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "app.mynd.android",
-      "versionCode": 1,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#5B3FC4",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -30,13 +30,15 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-web-browser"
     ],
     "extra": {
       "eas": {
         "projectId": "edd8d3d9-f417-4c9d-8e5c-d2f33209c5e6"
       }
     },
-    "owner": "sahilsaxena007s-team"
+    "owner": "sahilsaxena007s-team",
+    "scheme": "mynd"
   }
 }

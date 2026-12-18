@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { appRedirect, APP_CHALLENGE_COOKIE, sealAppCode, validChallenge } from "@/lib/app-sign-in";
 import { createSession, findOrCreateGoogleUser, findUserByGoogleSub, hashToken } from "@/lib/db/users";
 import { claimCalendarRequest, getOwnerGoogleAccount, saveCalendarConnection } from "@/lib/db/calendar";
 import { withOwner } from "@/lib/db/owner";
@@ -11,7 +12,13 @@ export const dynamic = "force-dynamic";
 
 // The session token goes back in the URL fragment: browsers never send a fragment to a server, so
 // it reaches no log, and the /signed-in screen moves it into storage and wipes it from the address.
-function finish(req: Request, fragment: Record<string, string>) {
+function finish(req: Request, fragment: Record<string, string>, appChallenge?: string) {
+  // From the Android app: back to the app, with a code only that app can exchange (lib/app-sign-in.ts).
+  if (appChallenge) {
+    const { token, ...rest } = fragment;
+    const location = appRedirect(token ? { code: sealAppCode(token, appChallenge) } : rest);
+    return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+  }
   return new Response(null, { status: 303, headers: {
     Location: `${publicOrigin(req)}/signed-in#${new URLSearchParams(fragment).toString()}`, "Cache-Control": "no-store" } });
 }
@@ -65,21 +72,27 @@ export async function GET(req: Request) {
   }
   const expected = jar.get(STATE_COOKIE)?.value;
   jar.set(STATE_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
-  if (!googleConfigured()) return finish(req, { error: "not_configured" });
+  const appCookie = jar.get(APP_CHALLENGE_COOKIE)?.value;
+  const app = validChallenge(appCookie) ? appCookie : undefined;
+  if (appCookie !== undefined) {
+    jar.set(APP_CHALLENGE_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
+  }
+  const done = (fragment: Record<string, string>) => finish(req, fragment, app);
+  if (!googleConfigured()) return done({ error: "not_configured" });
   const params = new URL(req.url).searchParams;
-  if (params.get("error")) return finish(req, { error: "cancelled" });
+  if (params.get("error")) return done({ error: "cancelled" });
   const code = params.get("code");
-  if (!code || !sameState(expected, params.get("state"))) return finish(req, { error: "expired" });
+  if (!code || !sameState(expected, params.get("state"))) return done({ error: "expired" });
   try {
     const identity = await exchangeCode(req, code);
     if (!signupsOpen() && !(await findUserByGoogleSub(identity.sub))
       && identity.email.toLowerCase() !== process.env.OWNER_EMAIL?.trim().toLowerCase()) {
-      return finish(req, { error: "closed" });
+      return done({ error: "closed" });
     }
     const user = await findOrCreateGoogleUser(identity);
-    return finish(req, { token: await createSession(user.id) });
+    return done({ token: await createSession(user.id) });
   } catch (error) {
     console.error("Google sign-in failed:", error instanceof Error ? error.message : "unknown error");
-    return finish(req, { error: "failed" });
+    return done({ error: "failed" });
   }
 }

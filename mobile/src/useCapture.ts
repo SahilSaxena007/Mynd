@@ -160,7 +160,7 @@ export function useCapture(onFiled: () => void) {
       setPhase("filed");
       onFiled();
     } catch (e) {
-      setError(e instanceof FileError ? e.message : "Mynd could not file it. Your recording is saved on this phone.");
+      setError(e instanceof FileError ? e.message : `Mynd could not file it (${e instanceof Error ? e.message : String(e)}). Your recording is saved on this phone.`);
       setPhase("failed");
       onFiled(); // refresh the "waiting to file" list either way
     }

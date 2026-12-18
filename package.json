@@ -39,7 +39,8 @@
     "today:check": "tsx scripts/today-check.ts",
     "meetings:check": "tsx scripts/meetings-check.ts",
     "calendar:check": "tsx scripts/calendar-check.ts",
-    "share:check": "tsx scripts/share-check.tsx"
+    "share:check": "tsx scripts/share-check.tsx",
+    "app-sign-in:check": "tsx scripts/app-sign-in-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",

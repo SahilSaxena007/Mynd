@@ -1,9 +1,11 @@
+import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { API_BASE } from "./config";
 
-// The one place the app knows how it signs in. Today: the vault's SECRET_TOKEN, pasted once and
-// kept in the phone's secure storage. B1's Google sign-in replaces this with a session token sent as
-// `Authorization: Bearer …`; only this file changes.
+// The one place the app knows how it signs in. Normally Sign in with Google (B1's server flow, in a
+// browser tab), which yields a session sent as `Authorization: Bearer …`. Sahil's vault token
+// (SECRET_TOKEN) still works as a hidden fallback.
 
 type Credential = { kind: "legacy" | "session"; token: string };
 const KEY = "mynd.credential";
@@ -49,7 +51,74 @@ export async function signInWithToken(token: string): Promise<"ok" | "wrong" | "
   return "ok";
 }
 
+const signedOutListeners = new Set<() => void>();
+export function onSignedOut(listener: () => void): () => void {
+  signedOutListeners.add(listener);
+  return () => { signedOutListeners.delete(listener); };
+}
+
 export async function signOut(): Promise<void> {
+  const credential = cached;
   cached = null;
   await SecureStore.deleteItemAsync(KEY);
+  if (credential?.kind === "session") {
+    fetch(`${API_BASE}/api/auth/signout`, { method: "POST", headers: headersFor(credential) }).catch(() => {});
+  }
+  signedOutListeners.forEach((listener) => listener());
+}
+
+// The server said 401: the session expired or was revoked. Back to the sign-in screen; recordings
+// stay on the phone.
+export async function credentialRejected(): Promise<void> {
+  cached = null;
+  await SecureStore.deleteItemAsync(KEY);
+  signedOutListeners.forEach((listener) => listener());
+}
+
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function base64url(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    out += alphabet[(n >> 18) & 63] + alphabet[(n >> 12) & 63];
+    if (i + 1 < bytes.length) out += alphabet[(n >> 6) & 63];
+    if (i + 2 < bytes.length) out += alphabet[n & 63];
+  }
+  return out;
+}
+
+export type GoogleResult = "ok" | "cancelled" | "closed" | "failed" | "offline";
+
+// Sign in with Google: the server's B1 flow in a browser tab, which comes back to mynd://signed-in with
+// a one-time code. The code is bound to a secret (the verifier) that never leaves this phone, so
+// another app that caught the link could not use it (lib/app-sign-in.ts on the server).
+export async function signInWithGoogle(): Promise<GoogleResult> {
+  const verifier = base64url(Crypto.getRandomBytes(32));
+  const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier,
+    { encoding: Crypto.CryptoEncoding.BASE64 });
+  const challenge = digest.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const result = await WebBrowser.openAuthSessionAsync(
+    `${API_BASE}/api/auth/google/start?app_challenge=${challenge}`, "mynd://signed-in");
+  if (result.type !== "success") return "cancelled";
+  const fragment = new URLSearchParams(result.url.split("#")[1] ?? "");
+  const code = fragment.get("code");
+  if (!code) {
+    const error = fragment.get("error");
+    return error === "closed" ? "closed" : error === "cancelled" ? "cancelled" : "failed";
+  }
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api/auth/app/exchange`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, verifier }),
+    });
+  } catch {
+    return "offline";
+  }
+  if (!response.ok) return "failed";
+  const { token } = await response.json() as { token?: string };
+  if (!token) return "failed";
+  const credential: Credential = { kind: "session", token };
+  await SecureStore.setItemAsync(KEY, JSON.stringify(credential));
+  cached = credential;
+  return "ok";
 }
