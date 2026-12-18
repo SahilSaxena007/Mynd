@@ -1,6 +1,8 @@
 import { withAuth } from "@/lib/auth";
 import { getMeeting, nameMeeting } from "@/lib/db/meetings";
 import { cleanSpeakers, speakerNumbers } from "@/lib/meetings/transcript";
+import { getCalendarConnection } from "@/lib/db/calendar";
+import { namesAround } from "@/lib/calendar/service";
 
 type Context = { params: Promise<{ id: string }> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,7 +13,17 @@ export async function GET(req: Request, context: Context) {
   return withAuth(async () => {
     const { id } = await context.params;
     const meeting = uuid.test(id) ? await getMeeting(id) : null;
-    return meeting ? Response.json({ meeting, speakerNumbers: speakerNumbers(meeting.body) }, { headers }) : missing();
+    if (!meeting) return missing();
+    // B7: the people on the calendar event running when it was recorded, offered as one-tap names.
+    // The person still picks; a calendar that can't be read just offers none.
+    let calendarNames: string[] = [];
+    if (!meeting.filed && await getCalendarConnection()) {
+      calendarNames = await namesAround(new Date(meeting.capturedAt)).catch((error: unknown) => {
+        console.error("Calendar names failed:", error instanceof Error ? error.message.slice(0, 200) : "unknown");
+        return [];
+      });
+    }
+    return Response.json({ meeting, speakerNumbers: speakerNumbers(meeting.body), calendarNames }, { headers });
   })(req);
 }
 

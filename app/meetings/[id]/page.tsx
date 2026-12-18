@@ -14,20 +14,23 @@ const chip = (active: boolean): React.CSSProperties => ({ minHeight: 40, padding
   fontSize: 15, cursor: "pointer", border: `1px solid ${active ? "#245bc4" : "#ccc"}`, background: active ? "#eaf1ff" : "#fff", color: "#222" });
 const button: React.CSSProperties = { minHeight: 48, padding: "0 18px", font: "inherit", borderRadius: 10, cursor: "pointer" };
 
-async function fetchMeeting(id: string): Promise<{ meeting: MeetingJSON; speakerNumbers: number[] }> {
+async function fetchMeeting(id: string): Promise<{ meeting: MeetingJSON; speakerNumbers: number[]; calendarNames?: string[] }> {
   const response = await vaultFetch(`/api/meetings/${id}`);
   if (response.status === 404) throw new Error("That meeting isn't in your vault.");
   if (!response.ok) throw new Error("Could not load the meeting. Reload to try again.");
   return response.json();
 }
 
-function Naming({ meeting, numbers, onSaved }: { meeting: MeetingJSON; numbers: number[]; onSaved: () => Promise<void> }) {
+function Naming({ meeting, numbers, calendarNames, onSaved }: {
+  meeting: MeetingJSON; numbers: number[]; calendarNames: string[]; onSaved: () => Promise<void>;
+}) {
   const [title, setTitle] = useState(meeting.title);
   const [names, setNames] = useState<Speakers>(meeting.speakers);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const firstWords = (speaker: number) => turns(meeting.body, {}).find((turn) => turn.speaker === speaker)?.text.slice(0, 90) ?? "";
-  const suggestions = [...new Set(["Me", ...meeting.knownNames])];
+  // "Me", then the people on the calendar event at the time (B7), then names used before.
+  const suggestions = [...new Set(["Me", ...calendarNames, ...meeting.knownNames])];
 
   async function save() {
     setBusy(true);
@@ -67,7 +70,7 @@ function Naming({ meeting, numbers, onSaved }: { meeting: MeetingJSON; numbers: 
 function MeetingView() {
   const { id } = useParams<{ id: string }>();
   const { vault } = useVault();
-  const [data, setData] = useState<{ meeting: MeetingJSON; speakerNumbers: number[] } | null>(null);
+  const [data, setData] = useState<{ meeting: MeetingJSON; speakerNumbers: number[]; calendarNames?: string[] } | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [renaming, setRenaming] = useState(false);
@@ -99,13 +102,13 @@ function MeetingView() {
 
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <p role="status">Loading…</p>;
-  const { meeting, speakerNumbers } = data;
+  const { meeting, speakerNumbers, calendarNames = [] } = data;
   const naming = !meeting.filed && (!meeting.named || renaming);
   return <main style={{ maxWidth: 680, margin: "0 auto", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.55, overflowWrap: "anywhere" }}>
     <p><Link href="/meetings">← Meetings</Link></p>
     <time dateTime={meeting.capturedAt} style={{ color: "#666" }}>{new Date(meeting.capturedAt).toLocaleString()}</time>
     <h1 style={{ margin: "4px 0 12px", lineHeight: 1.25 }}>{meeting.title || "Meeting"}</h1>
-    {naming ? <Naming meeting={meeting} numbers={speakerNumbers} onSaved={async () => { setRenaming(false); await summarize(); }} /> : <>
+    {naming ? <Naming meeting={meeting} numbers={speakerNumbers} calendarNames={calendarNames} onSaved={async () => { setRenaming(false); await summarize(); }} /> : <>
       <p style={{ color: "#555", margin: 0 }}>With {speakerNumbers.length
         ? speakerNumbers.map((number) => meeting.speakers[String(number)] || `Speaker ${number}`).join(", ") : "no one recorded"}
         {!meeting.filed && <> · <button type="button" onClick={() => setRenaming(true)} style={{ background: "none", border: 0, padding: 0,

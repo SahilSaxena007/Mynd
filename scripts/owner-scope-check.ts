@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 // S8-1, enforced statically: every SQL statement in lib/db/ that reads or writes a user-owned table
 // must mention owner_id. Types cannot catch a missing filter; this does. Free, no database.
-const OWNED = ["captures", "folders", "notes", "rules", "quick_calls", "organize_runs", "asks", "model_calls", "capture_items", "meetings"];
+const OWNED = ["captures", "folders", "notes", "rules", "quick_calls", "organize_runs", "asks", "model_calls", "capture_items", "meetings", "oauth_requests", "calendar_connections", "calendar_proposals"];
 // Files that are not the app's query layer: test fakes and isolated-schema helpers, the migration.
 const SKIP = new Set(["ask-check-support.ts", "quick-calls-check-support.ts", "organize-check-support.ts",
   "smoke-support.ts", "beta-check-support.ts", "schema.sql", "migrate.ts"]);

@@ -1,6 +1,10 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { createSession, findOrCreateGoogleUser, findUserByGoogleSub } from "@/lib/db/users";
+import { createSession, findOrCreateGoogleUser, findUserByGoogleSub, hashToken } from "@/lib/db/users";
+import { claimCalendarRequest, getOwnerGoogleAccount, saveCalendarConnection } from "@/lib/db/calendar";
+import { withOwner } from "@/lib/db/owner";
+import { sealToken } from "@/lib/calendar/crypto";
+import { CALENDAR_STATE_COOKIE, exchangeCalendarCode } from "@/lib/calendar/google";
 import { exchangeCode, googleConfigured, publicOrigin, signupsOpen, STATE_COOKIE } from "@/lib/google-auth";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +23,46 @@ function sameState(a: string | undefined, b: string | null): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+function backToCalendar(req: Request, outcome: string) {
+  return new Response(null, { status: 303, headers: {
+    Location: `${publicOrigin(req)}/calendar?${new URLSearchParams({ result: outcome }).toString()}`, "Cache-Control": "no-store" } });
+}
+
+// B7: the calendar consent comes back to the same registered callback. It is recognised by its own
+// cookie, and must match a one-use request on the server; the Google account that granted access must
+// be the account that is signed in, so one person's calendar can never land in another's vault.
+async function finishCalendar(req: Request, expected: string, params: URLSearchParams): Promise<Response> {
+  if (!googleConfigured()) return backToCalendar(req, "not_configured");
+  if (params.get("error")) return backToCalendar(req, "cancelled");
+  const state = params.get("state");
+  const code = params.get("code");
+  if (!code || !sameState(expected, state)) return backToCalendar(req, "expired");
+  const owner = await claimCalendarRequest(hashToken(state!));
+  if (!owner) return backToCalendar(req, "expired");
+  return withOwner(owner, async () => {
+    try {
+      const account = await getOwnerGoogleAccount();
+      const grant = await exchangeCalendarCode(req, code);
+      if (!account.googleSub || grant.identity.sub !== account.googleSub) return backToCalendar(req, "wrong_account");
+      await saveCalendarConnection(grant.identity.email, sealToken(grant.refreshToken), grant.scope);
+      return backToCalendar(req, "connected");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "unknown error";
+      console.error("Calendar connect failed:", message);
+      return backToCalendar(req, message === "missing_scope" ? "no_permission" : "failed");
+    }
+  });
+}
+
 export async function GET(req: Request) {
   const jar = await cookies();
+  const calendarState = jar.get(CALENDAR_STATE_COOKIE)?.value;
+  // Only a callback whose state matches the calendar cookie is a calendar one; a sign-in started after
+  // an abandoned calendar consent still signs in.
+  if (calendarState && sameState(calendarState, new URL(req.url).searchParams.get("state"))) {
+    jar.set(CALENDAR_STATE_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
+    return finishCalendar(req, calendarState, new URL(req.url).searchParams);
+  }
   const expected = jar.get(STATE_COOKIE)?.value;
   jar.set(STATE_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
   if (!googleConfigured()) return finish(req, { error: "not_configured" });

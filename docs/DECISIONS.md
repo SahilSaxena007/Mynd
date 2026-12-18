@@ -1862,3 +1862,35 @@ the format check in `lib/transcribe/wav.ts`.
 - **Where:** `/meetings` (linked from the Vault and from each meeting capture), Today shows meetings
   waiting for names, and a note's "Where this came from" names the meeting.
 - **Not yet:** the recording itself (storage decision, see B4), and calendar names (B7).
+
+### 2026-12-18 — B7 Google Calendar
+- **Asked for separately, through the one registered callback.** Sign-in stays `openid email profile`.
+  "Connect Google Calendar" asks for `calendar.events` only (events, nothing about the calendars), with
+  offline access. The consent comes back to `/api/auth/google/callback`, recognised by its own cookie.
+- **Bound to the account twice.** `/api/calendar/connect` (signed in) stores a one-use, ten-minute
+  request (`oauth_requests`, state hashed) and sets an httpOnly cookie in that browser; the callback
+  needs both. The Google account that grants access must be the one signed in to Mynd (same `sub`), so
+  someone else's calendar can never land in a vault. Accounts on the old token only (not signed in with
+  Google) are asked to sign in with Google first. Reversible: a work calendar on another Google account
+  would need this relaxed.
+- **The refresh token is stored only sealed** (AES-256-GCM). The key is `CALENDAR_TOKEN_KEY` if set,
+  else derived by HKDF from `GOOGLE_CLIENT_SECRET`, which the server holds and the database never sees.
+  Rotating either means people reconnect: an unreadable token, or Google saying the grant is gone,
+  marks the connection revoked and the screen asks to connect again. Disconnect sets `revoked_at`
+  (nothing deleted) and links to the Google account page to remove access there too.
+- **The calendar is never written without an approval tap.** "Book a call with Priya Thursday at 3"
+  is one model call (job `calendar`, on `ANSWER_MODEL`, through `lib/model`) that proposes; code keeps a
+  date only from today to a year ahead, a time only if it came back whole, a person only if named in
+  the words, an email only if spelled out in them, invites only to someone with an email. At most one
+  follow-up question, asked only when something is missing; the answer is read once and a second
+  question is never asked. The person can change anything on the proposal. Only the Approve route
+  writes, and only `approveProposal` calls Google's insert (checked by `calendar-check`).
+- **Approving twice makes one event.** The proposal is moved to `approving` before Google is called,
+  and the event id is the proposal's uuid (valid base32hex), so a retry or a second tap gets Google's
+  409 instead of a copy. A failed write puts the proposal back to approve again.
+- **Times are wall-clock in the person's time zone** (`YYYY-MM-DDTHH:MM` plus the browser's IANA zone);
+  Google gets both, so the server does no offset maths.
+- **Meeting prep on Today:** from 30 minutes before a timed event, "Before your 2:30 call with Priya"
+  with up to three notes naming the people or the subject (plain substring search, owner-scoped).
+- **Meeting names (B5):** the people on the calendar event running when a meeting was recorded are
+  offered as one-tap names after "Me". The person still picks; a calendar that can't be read offers none.

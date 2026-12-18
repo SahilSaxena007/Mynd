@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import TokenGate from "@/components/TokenGate";
 import AccountBar from "@/components/AccountBar";
+import PrepCalls from "@/components/PrepCalls";
 import { useVault, vaultFetch } from "@/components/vault-data";
 import { extractTodoTasks } from "@/lib/note-tasks";
 import { dueOf } from "@/lib/today/due";
@@ -75,6 +76,8 @@ function Today() {
     <h1 style={{ margin: "0 0 8px" }}>{greeting}</h1>
     {(error || vaultError) && <p role="alert">{error || vaultError}</p>}
 
+    <PrepCalls />
+
     {today && today.meetingsToName > 0 && <Link href="/meetings" style={{ ...card, background: "#eaf1ff", borderColor: "#c9dafc", marginTop: 12 }}>
       <strong>{today.meetingsToName === 1 ? "A meeting is" : `${today.meetingsToName} meetings are`} waiting for names</strong>
       <span style={{ display: "block", fontSize: 14, color: "#444" }}>Who was it with, and what was it about? Then it files itself.</span>
@@ -123,6 +126,7 @@ function Today() {
 
     {vault && vault.openQuickCalls > 0 && <p style={{ marginTop: 24 }}>
       <Link href="/quick-calls">{vault.openQuickCalls} {vault.openQuickCalls === 1 ? "item needs" : "items need"} a decision</Link></p>}
+    <p style={{ marginTop: 24 }}><Link href="/calendar">Book something in your calendar →</Link></p>
     {!today && !error && <p role="status">Loading…</p>}
     <AccountBar />
   </main>;

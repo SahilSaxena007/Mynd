@@ -84,6 +84,15 @@ merges to `main` until Sahil's final walk-through.
 - **B5, phone:** record a real call in Meeting mode, name it from Today's card, check the summary,
   decisions and to-dos, and file it.
 - **B6, phone, 9am:** open Mynd on the phone in the morning: does Today show something you'd forgotten?
+- **B7, Google Cloud console (once):** switch on the **Google Calendar API** for the OAuth client's
+  project (APIs & Services → Library → Google Calendar API → Enable), and add the
+  `.../auth/calendar.events` scope to the consent screen. Without the API switched on, reading and
+  booking answer "Google Calendar isn't switched on for this app yet."
+- **B7, phone:** on staging, Today → "Book something in your calendar" → Connect Google Calendar (same
+  Google account you sign in with). Then say or type "call with <someone> Thursday at 3", check the
+  proposal, tap Approve, and see it in Google Calendar. Book something 20 minutes out and check Today
+  shows "Before your … call" with any notes about them. Record a meeting during a calendar event and
+  check its attendees are offered as names.
 - **Decide where recordings live** (for "play the capture it came from"): a Railway volume, or a
   bucket (Cloudflare R2 / S3) with a key Claude can ask for. Until then notes show the capture's text.
 - **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
@@ -120,13 +129,23 @@ playback waits for a storage decision (below).
 **B6 (Today) is on staging, 2026-12-18.** Today is now the home screen: to-dos due in the next two
 days (read from their own words), one note from 2+ weeks ago brought back (Ideas first, same all
 day), and what was filed since yesterday. Vault moved to `/vault`. Checked: 7 Today checks (on a real
-Postgres in CI) and in a browser. The calendar line ("Before your 2pm call") comes with B7.
+Postgres in CI) and in a browser. The calendar line ("Before your 2pm call") arrived with B7.
 
 **B5 (meetings) is on staging, 2026-12-18.** A meeting recorded on the phone waits (the organiser
 leaves it alone) until you say who it was with and what it was about; then Mynd writes a summary,
 decisions and to-dos (each kept only if its quote was really said), and you file it into a folder in
 one tap. Names are only ever yours. Checked: 9 meeting checks (on a real Postgres in CI) and the whole
-flow live on staging with the real model (see below). Calendar names come with B7.
+flow live on staging with the real model (see below). Calendar names arrived with B7.
+
+**B7 (Google Calendar) is on staging, 2026-12-18.** Connect Google Calendar from Today → "Book
+something": the same callback, bound to the signed-in account, refresh token stored sealed. "Call with
+Priya Thursday at 3" becomes a proposal you can change, with at most one follow-up question; nothing
+reaches the calendar until Approve, and two taps make one event. Today shows "Before your 2:30 call with
+Priya" from half an hour before, with notes about them; meeting naming offers the event's attendees.
+Checked: 16 calendar checks (on a real Postgres in CI, Google faked) and the screens in a browser
+against a local server (connect request, cookie and scope; forged state refused; Approve held until a
+time is set; a broken grant asks to reconnect). **Not checkable from here:** a real Google consent and
+booking; that needs Sahil's phone and the Calendar API switched on (walk-through list).
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).

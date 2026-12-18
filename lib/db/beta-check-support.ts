@@ -27,3 +27,15 @@ export async function ageNote(noteId: string, days: number): Promise<void> {
 export async function ageCaptureFiling(captureId: string, days: number): Promise<void> {
   await query("UPDATE captures SET processed_at = now() - make_interval(days => $2) WHERE id = $1", [captureId, days]);
 }
+
+// B7: an account signed in with Google, a consent request left to expire, and an approval left
+// half-done by a crash two minutes ago.
+export async function setCheckUserGoogle(id: string, sub: string, email: string): Promise<void> {
+  await query("UPDATE users SET google_sub = $2, email = $3 WHERE id = $1", [id, sub, email]);
+}
+export async function expireOAuthRequest(stateHash: string): Promise<void> {
+  await query("UPDATE oauth_requests SET expires_at = now() - interval '1 second' WHERE state_hash = $1", [stateHash]);
+}
+export async function strandApproval(proposalId: string): Promise<void> {
+  await query("UPDATE calendar_proposals SET status = 'approving', decided_at = now() - interval '3 minutes' WHERE id = $1", [proposalId]);
+}

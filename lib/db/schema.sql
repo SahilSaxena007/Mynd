@@ -245,3 +245,51 @@ CREATE INDEX IF NOT EXISTS captures_kind_idx ON captures (kind) WHERE kind = 'me
 -- Meetings recorded before B5 were stored as kind 'text'; the ones not yet filed become meetings.
 UPDATE captures SET kind = 'meeting'
   WHERE kind = 'text' AND status = 'pending' AND body LIKE 'Meeting recording' || E'\n' || '%';
+
+-- B7: Google Calendar. Asked for separately from sign-in, by an account already signed in.
+-- oauth_requests binds a consent round-trip to the account that started it (single use, 10 minutes).
+CREATE TABLE IF NOT EXISTS oauth_requests (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id),
+  state_hash text NOT NULL UNIQUE,
+  purpose text NOT NULL CHECK (purpose IN ('calendar')),
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS oauth_requests_owner_id_idx ON oauth_requests (owner_id);
+
+-- The refresh token is stored only encrypted (AES-256-GCM, lib/calendar/crypto.ts). Disconnecting
+-- sets revoked_at; a newer connection supersedes an older one. Nothing is deleted.
+CREATE TABLE IF NOT EXISTS calendar_connections (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id),
+  google_email text NOT NULL,
+  refresh_token_enc text NOT NULL,
+  scope text NOT NULL,
+  connected_at timestamptz NOT NULL DEFAULT now(),
+  revoked_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS calendar_connections_one_live ON calendar_connections (owner_id) WHERE revoked_at IS NULL;
+
+-- "Book a call with Priya Thursday" becomes a proposal. The calendar is written only by approving one.
+CREATE TABLE IF NOT EXISTS calendar_proposals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id),
+  request text NOT NULL CHECK (length(request) <= 2000),
+  answer text CHECK (answer IS NULL OR length(answer) <= 1000),
+  title text NOT NULL DEFAULT '',
+  -- Local wall-clock start in time_zone ('YYYY-MM-DDTHH:MM'); Google is given both, so no offset maths.
+  start_local text CHECK (start_local IS NULL OR start_local ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$'),
+  duration_minutes integer NOT NULL DEFAULT 30 CHECK (duration_minutes BETWEEN 5 AND 720),
+  time_zone text NOT NULL,
+  attendees jsonb NOT NULL DEFAULT '[]',
+  send_invites boolean NOT NULL DEFAULT false,
+  question text,
+  -- 'approving' holds the proposal while Google is written, so two taps never make two events.
+  status text NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'approving', 'approved', 'dismissed')),
+  google_event_id text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  decided_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS calendar_proposals_owner_id_idx ON calendar_proposals (owner_id);

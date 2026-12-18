@@ -37,7 +37,8 @@
     "receipt:check": "tsx scripts/receipt-check.ts",
     "notes:check": "tsx scripts/notes-check.tsx",
     "today:check": "tsx scripts/today-check.ts",
-    "meetings:check": "tsx scripts/meetings-check.ts"
+    "meetings:check": "tsx scripts/meetings-check.ts",
+    "calendar:check": "tsx scripts/calendar-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",

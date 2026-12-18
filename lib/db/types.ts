@@ -77,7 +77,7 @@ export type NoteInput = {
 export type RuleInput = { kind: string; instruction: string };
 
 export type ModelCallInput = {
-  job: "split" | "route" | "answer" | "grader" | "meeting";
+  job: "split" | "route" | "answer" | "grader" | "meeting" | "calendar";
   model: string;
   inputTokens: number;
   outputTokens: number;

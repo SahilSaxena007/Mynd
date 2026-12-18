@@ -25,6 +25,7 @@ jobs:
       - run: npm run notes:check
       - run: npm run today:check
       - run: npm run meetings:check
+      - run: npm run calendar:check
       - run: npm run transcribe:check
       - run: node --import tsx --test lib/model/model.test.ts
   # B1: the checks that need a real database, against a throwaway Postgres that exists only for this
@@ -60,3 +61,4 @@ jobs:
       - run: npx tsx scripts/notes-check.tsx --database
       - run: npx tsx scripts/today-check.ts --database
       - run: npx tsx scripts/meetings-check.ts --database
+      - run: npx tsx scripts/calendar-check.ts --database
