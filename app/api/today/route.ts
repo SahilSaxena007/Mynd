@@ -1,5 +1,6 @@
 import { withAuth } from "@/lib/auth";
 import { getFiledSince, getResurfaced } from "@/lib/db/today";
+import { countUnnamedMeetings } from "@/lib/db/meetings";
 
 const headers = { "Cache-Control": "no-store" };
 const WEEK_MS = 7 * 86_400_000;
@@ -14,6 +15,7 @@ export const GET = withAuth(async (req) => {
     return Response.json({ error: "since (ISO time) and day (YYYY-MM-DD) are required." }, { status: 400, headers });
   }
   const floor = new Date(Date.now() - WEEK_MS);
-  const [filed, resurfaced] = await Promise.all([getFiledSince(since < floor ? floor : since), getResurfaced(day)]);
-  return Response.json({ filed, resurfaced }, { headers });
+  const [filed, resurfaced, meetingsToName] = await Promise.all([
+    getFiledSince(since < floor ? floor : since), getResurfaced(day), countUnnamedMeetings()]);
+  return Response.json({ filed, resurfaced, meetingsToName }, { headers });
 });

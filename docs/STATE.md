@@ -81,6 +81,8 @@ merges to `main` until Sahil's final walk-through.
   phone, and move one item somewhere else in two taps.
 - **B4, phone:** edit a note on the phone (highlight a word, pick a writing style), open it on the
   laptop and check it looks the same; tap Copy and paste into a message and an email.
+- **B5, phone:** record a real call in Meeting mode, name it from Today's card, check the summary,
+  decisions and to-dos, and file it.
 - **B6, phone, 9am:** open Mynd on the phone in the morning: does Today show something you'd forgotten?
 - **Decide where recordings live** (for "play the capture it came from"): a Railway volume, or a
   bucket (Cloudflare R2 / S3) with a key Claude can ask for. Until then notes show the capture's text.
@@ -119,6 +121,12 @@ playback waits for a storage decision (below).
 days (read from their own words), one note from 2+ weeks ago brought back (Ideas first, same all
 day), and what was filed since yesterday. Vault moved to `/vault`. Checked: 7 Today checks (on a real
 Postgres in CI) and in a browser. The calendar line ("Before your 2pm call") comes with B7.
+
+**B5 (meetings) is on staging, 2026-12-18.** A meeting recorded on the phone waits (the organiser
+leaves it alone) until you say who it was with and what it was about; then Mynd writes a summary,
+decisions and to-dos (each kept only if its quote was really said), and you file it into a folder in
+one tap. Names are only ever yours. Checked: 9 meeting checks (on a real Postgres in CI) and the whole
+flow live on staging with the real model (see below). Calendar names come with B7.
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).

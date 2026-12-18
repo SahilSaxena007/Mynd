@@ -9,7 +9,7 @@ import { ModelTruncationError } from "./errors";
 
 export { withModelRun } from "./guard";
 export { buildAnthropicRequest } from "./anthropic";
-export type Job = "split" | "route" | "answer" | "grader";
+export type Job = "split" | "route" | "answer" | "grader" | "meeting";
 export type CompleteInput = {
   job: Job; system: string; user: string; schema: object; maxTokens: number;
 };
@@ -21,6 +21,8 @@ export type CompleteResult<T> = {
 
 const modelEnv: Record<Job, string> = {
   split: "ORGANIZE_MODEL", route: "ORGANIZE_MODEL", answer: "ANSWER_MODEL", grader: "GRADER_MODEL",
+  // B5: a meeting summary is a reading job like Ask, on the same model; no new setting to configure.
+  meeting: "ANSWER_MODEL",
 };
 
 export async function complete<T>(input: CompleteInput): Promise<CompleteResult<T>> {

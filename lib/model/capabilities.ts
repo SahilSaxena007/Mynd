@@ -24,7 +24,7 @@ export function routeParameters(model: string, maxTokens: number, budgetValue: s
 export function samplingParameters(model: string, job: string): {
   temperature?: number; thinking?: { type: "disabled" };
 } {
-  if (job === "answer" && Object.hasOwn(capabilities, model) && capabilities[model].thinking === "adaptive") {
+  if ((job === "answer" || job === "meeting") && Object.hasOwn(capabilities, model) && capabilities[model].thinking === "adaptive") {
     return { thinking: { type: "disabled" } };
   }
   return (job === "split" || job === "route") && Object.hasOwn(capabilities, model)

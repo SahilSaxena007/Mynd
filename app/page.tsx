@@ -14,6 +14,7 @@ type TodayJSON = {
   filed: { items: { captureId: string; capturedAt: string; text: string; noteId: string | null; noteTitle: string | null;
     folderName: string | null; waiting: boolean }[]; captures: number };
   resurfaced: { id: string; title: string; excerpt: string; folderName: string; updatedAt: string } | null;
+  meetingsToName: number;
 };
 
 const section: React.CSSProperties = { margin: "28px 0 8px", fontSize: 14, letterSpacing: ".04em", textTransform: "uppercase", color: "#666" };
@@ -73,6 +74,11 @@ function Today() {
     <p style={{ margin: "8px 0 0", color: "#666" }}>{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
     <h1 style={{ margin: "0 0 8px" }}>{greeting}</h1>
     {(error || vaultError) && <p role="alert">{error || vaultError}</p>}
+
+    {today && today.meetingsToName > 0 && <Link href="/meetings" style={{ ...card, background: "#eaf1ff", borderColor: "#c9dafc", marginTop: 12 }}>
+      <strong>{today.meetingsToName === 1 ? "A meeting is" : `${today.meetingsToName} meetings are`} waiting for names</strong>
+      <span style={{ display: "block", fontSize: 14, color: "#444" }}>Who was it with, and what was it about? Then it files itself.</span>
+    </Link>}
 
     {vault && <>
       <h2 style={section}>Due soon</h2>

@@ -220,3 +220,28 @@ DO $$ BEGIN
       CHECK (style IN ('clean', 'classic', 'display', 'typewriter', 'handwritten'));
   END IF;
 END $$;
+
+-- B5: meetings. A meeting is a capture of kind 'meeting' (B2's meeting mode). The capture is never
+-- changed: speaker names live here, only ever as the person typed or tapped them (never guessed), and
+-- are shown over the "Speaker N" turns. The organiser leaves meetings alone; once named and summarised,
+-- the person files one into a folder of their choice (lib/db/meetings.ts), which marks the capture filed.
+CREATE TABLE IF NOT EXISTS meetings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES users(id),
+  capture_id uuid NOT NULL UNIQUE REFERENCES captures(id),
+  title text NOT NULL DEFAULT '' CHECK (length(title) <= 120),
+  speakers jsonb NOT NULL DEFAULT '{}',
+  summary text,
+  decisions jsonb NOT NULL DEFAULT '[]',
+  todos jsonb NOT NULL DEFAULT '[]',
+  note_id uuid REFERENCES notes(id),
+  named_at timestamptz,
+  summarized_at timestamptz,
+  filed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS meetings_owner_id_idx ON meetings (owner_id);
+CREATE INDEX IF NOT EXISTS captures_kind_idx ON captures (kind) WHERE kind = 'meeting';
+-- Meetings recorded before B5 were stored as kind 'text'; the ones not yet filed become meetings.
+UPDATE captures SET kind = 'meeting'
+  WHERE kind = 'text' AND status = 'pending' AND body LIKE 'Meeting recording' || E'\n' || '%';

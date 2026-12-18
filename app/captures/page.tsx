@@ -43,7 +43,8 @@ function CapturesLog() {
             <time dateTime={capture.capturedAt}>{new Date(capture.capturedAt).toLocaleString()}</time>
             {" "}<span><span aria-hidden="true" style={{ color: capture.status === "skipped" ? "#666" : capture.status === "failed" ? "#b22" : capture.status === "processed" ? "#287a35" : "#866000" }}>●</span> {capture.status}</span>
             <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{capture.body}</p>
-            {capture.status === "processed" && <Link href={`/captures/${capture.id}`}>See where it went →</Link>}
+            {capture.kind === "meeting" ? <Link href={`/meetings/${capture.id}`}>{capture.status === "processed" ? "Open the meeting →" : "Name this meeting →"}</Link>
+              : capture.status === "processed" && <Link href={`/captures/${capture.id}`}>See where it went →</Link>}
           </article>
         ))}
     </section>

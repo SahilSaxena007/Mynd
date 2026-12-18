@@ -12,7 +12,7 @@ import { isLongNote, toggleBullets, toggleHeading, wrapSelection, type Edit } fr
 
 type StyledNote = NoteJSON & { style: NoteStyle };
 type Origins = {
-  captures: { id: string; body: string; capturedAt: string; kind: string }[];
+  captures: { id: string; body: string; capturedAt: string; kind: string; meetingTitle: string | null }[];
   related: { id: string; title: string; folderName: string }[];
 };
 
@@ -220,12 +220,13 @@ function NoteView({ id }: { id: string }) {
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
               {origins.captures.map((capture) => (
                 <li key={capture.id}>
-                  <Link href={`/captures/${capture.id}`} style={{ color: "inherit", textDecoration: "none", display: "block",
+                  <Link href={capture.kind === "meeting" ? `/meetings/${capture.id}` : `/captures/${capture.id}`} style={{ color: "inherit", textDecoration: "none", display: "block",
                     border: "1px solid #eee", borderRadius: 10, padding: "8px 12px" }}>
                     <time dateTime={capture.capturedAt} style={{ fontSize: 13, color: "#777" }}>
                       {new Date(capture.capturedAt).toLocaleString()}</time>
                     <span style={{ display: "block", whiteSpace: "pre-wrap" }}>
-                      {capture.body.length > 280 ? `${capture.body.slice(0, 280)}…` : capture.body}</span>
+                      {capture.kind === "meeting" ? `Meeting: ${capture.meetingTitle || "unnamed"}`
+                        : capture.body.length > 280 ? `${capture.body.slice(0, 280)}…` : capture.body}</span>
                   </Link>
                 </li>
               ))}

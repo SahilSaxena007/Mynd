@@ -40,7 +40,7 @@ function Vault() {
         })}
       </div>
       <p><Link href="/quick-calls">{vault.openQuickCalls} {vault.openQuickCalls === 1 ? "item needs" : "items need"} a decision</Link>
-        {todoCount > 0 && <> · <Link href="/todo">To do ({todoCount})</Link></>}</p>
+        {todoCount > 0 && <> · <Link href="/todo">To do ({todoCount})</Link></>} · <Link href="/meetings">Meetings</Link></p>
     </>}
     <AccountBar />
   </main>;

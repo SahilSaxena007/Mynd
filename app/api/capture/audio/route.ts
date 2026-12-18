@@ -60,7 +60,7 @@ export const POST = withAuth(async (req) => {
   if (transcript.body.length > 1_000_000) {
     return Response.json({ error: "Transcript too long to file." }, { status: 413 });
   }
-  const capture = await insertCapture({ body: transcript.body, device: "phone", kind: "text", capturedAt: new Date() });
+  const capture = await insertCapture({ body: transcript.body, device: "phone", kind: mode === "meeting" ? "meeting" : "text", capturedAt: new Date() });
   return Response.json({
     id: capture.id, capturedAt: capture.capturedAt, seconds: Math.round(transcript.seconds),
     words: transcript.words, speakers: transcript.speakers,

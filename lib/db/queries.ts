@@ -49,6 +49,14 @@ export async function getPendingCaptures(limit?: number): Promise<Capture[]> {
     WHERE status = 'pending' AND owner_id = $2 ORDER BY captured_at, id LIMIT $1`, [limit ?? null, ownerId()])).rows;
 }
 
+// The organiser's view of what is waiting: meetings are filed by the person once named (B5), never by
+// the organiser, so their "Speaker N" turns never reach a note unnamed.
+export async function getPendingForOrganize(limit?: number): Promise<Capture[]> {
+  return (await query<Capture>(`SELECT ${captureColumns} FROM captures
+    WHERE status = 'pending' AND kind <> 'meeting' AND owner_id = $2 ORDER BY captured_at, id LIMIT $1`,
+  [limit ?? null, ownerId()])).rows;
+}
+
 export async function getCapturesByIds(ids: string[]): Promise<Capture[]> {
   return (await query<Capture>(`SELECT ${captureColumns} FROM captures
     WHERE id = ANY($1::uuid[]) AND owner_id = $2 ORDER BY captured_at, id`, [ids, ownerId()])).rows;
@@ -246,15 +254,17 @@ export async function updateNoteStyle(id: string, style: NoteStyle): Promise<Edi
 }
 
 export type NoteOrigins = {
-  captures: { id: string; body: string; capturedAt: Date; kind: string }[];
+  captures: { id: string; body: string; capturedAt: Date; kind: string; meetingTitle: string | null }[];
   related: { id: string; title: string; folderName: string }[];
 };
 
 // B4: what a note came from (its captures) and the other notes those captures also fed.
 export async function getNoteOrigins(id: string): Promise<NoteOrigins> {
   const owner = ownerId();
-  const captures = (await query<NoteOrigins["captures"][number]>(`SELECT c.id, c.body, c.captured_at AS "capturedAt", c.kind
+  const captures = (await query<NoteOrigins["captures"][number]>(`SELECT c.id, c.body, c.captured_at AS "capturedAt", c.kind,
+      m.title AS "meetingTitle"
     FROM note_sources s JOIN captures c ON c.id = s.capture_id AND c.owner_id = $2
+    LEFT JOIN meetings m ON m.capture_id = c.id AND m.owner_id = $2
     JOIN notes n ON n.id = s.note_id AND n.owner_id = $2
     WHERE s.note_id = $1 ORDER BY c.captured_at DESC, c.id LIMIT 20`, [id, owner])).rows;
   const related = (await query<NoteOrigins["related"][number]>(`SELECT DISTINCT n.id, n.title, f.name AS "folderName"

@@ -1842,3 +1842,23 @@ the format check in `lib/transcribe/wav.ts`.
   yesterday (at most a week back), each with where it went, linking to its receipt.
 - **Before your 2pm call:** needs the calendar; arrives with B7.
 - Test-only SQL for the beta checks lives in `lib/db/beta-check-support.ts` (AGENTS: all SQL in lib/db).
+
+### 2026-12-18 — B5 Meetings
+- **A meeting is a capture of kind `meeting`** (B2's meeting mode now stores that kind; pending
+  "Meeting recording" captures from before are converted by the migration). Its text is never changed.
+- **The organiser leaves meetings alone** (`getPendingForOrganize` excludes them), so "Speaker N"
+  turns never reach a note unnamed. Ask still sees a waiting meeting.
+- **Names come only from the person** ("Who was it with, and what was it about?"): one tap on a name
+  used before (or "Me"), or typed. One line, ≤60 characters, no colon, only for speakers in the
+  recording. Shown over the "Speaker N" turns at display time. Renaming clears an old summary.
+  Calendar attendees as one-tap names arrive with B7.
+- **Summary, decisions, to-dos:** one model call per meeting (job `meeting`, on `ANSWER_MODEL`, through
+  `lib/model` with the spend guard and per-user cap). Code keeps a decision or to-do only if its quote
+  is word for word in one turn of the transcript (case and punctuation aside), and keeps "who" only if
+  it is a name the person gave.
+- **Filing:** the person picks a folder; one transaction writes a note ("<about> · <date>": summary,
+  Decisions, To-dos as tickable boxes), links it to the meeting, writes a receipt row per decision and
+  to-do (B3), and marks the capture filed. Once.
+- **Where:** `/meetings` (linked from the Vault and from each meeting capture), Today shows meetings
+  waiting for names, and a note's "Where this came from" names the meeting.
+- **Not yet:** the recording itself (storage decision, see B4), and calendar names (B7).
