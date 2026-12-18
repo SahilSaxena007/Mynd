@@ -6,6 +6,9 @@ Input JSON: {"about": what the person said the meeting was about, "people": the 
 speakers, "transcript": the meeting, turn by turn, "Name: words"; "Typed:" lines are notes they typed
 while it ran}.
 
+A speaker named "Me" is the person reading this: call them "you" in the summary ("you agreed…",
+"you'll send…"), never "Me".
+
 Write:
 - summary: 2 to 5 plain sentences: what was discussed and where it landed. Use only the names in
   "people" for people in the room; never invent a name, a number, a date or a commitment.
