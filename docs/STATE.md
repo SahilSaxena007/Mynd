@@ -93,6 +93,12 @@ merges to `main` until Sahil's final walk-through.
   proposal, tap Approve, and see it in Google Calendar. Book something 20 minutes out and check Today
   shows "Before your … call" with any notes about them. Record a meeting during a calendar event and
   check its attendees are offered as names.
+- **B8, phone:** on the phone, open the staging site in Chrome → menu → Install app (Add to Home
+  screen). Then in YouTube, Share → Mynd staging: the screen says "Saved to Mynd" with the video's title
+  and thumbnail. After the next organise run it is filed in a note, thumbnail showing.
+- **B8, Android app (B2 session):** add a share intent (`text/plain`) to the Expo app that sends the
+  shared text to `POST /api/captures/link` as `{ "text": …, "device": "phone" }`, so the native app is
+  in the Share menu too.
 - **Decide where recordings live** (for "play the capture it came from"): a Railway volume, or a
   bucket (Cloudflare R2 / S3) with a key Claude can ask for. Until then notes show the capture's text.
 - **B9 waitlist table, production:** run `npm run db:migrate` against production when B9 reaches `main`
@@ -146,6 +152,13 @@ Checked: 16 calendar checks (on a real Postgres in CI, Google faked) and the scr
 against a local server (connect request, cookie and scope; forged state refused; Approve held until a
 time is set; a broken grant asks to reconnect). **Not checkable from here:** a real Google consent and
 booking; that needs Sahil's phone and the Calendar API switched on (walk-through list).
+
+**B8 (share a YouTube link) is on staging, 2026-12-18.** Install the web app from Chrome on Android and
+Mynd is in YouTube's Share menu; the video is saved with its title, channel and thumbnail, and filed
+whole like a thought (never split; its link is always kept). The same video shared twice saves once.
+Checked: 9 share checks (on a real Postgres in CI, including a real organise run with the link kept
+when the router drops it) and the share screen in a browser against a local server. The Expo app's own
+share intent is for the B2 session (walk-through list).
 
 **B9 (landing page + waitlist) is live on staging at `/join`**, sign-ups saving; production's table waits for `main`.
 Slice 8 is replaced by B1: Sign in with Google (P6 settles GTM9).

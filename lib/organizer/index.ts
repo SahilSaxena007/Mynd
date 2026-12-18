@@ -194,7 +194,8 @@ export async function runOrganize(
       record.plan = plan;
       if (dry) Object.assign(record, savedPlan(refs, plan));
       const results = [...splits, ...(truncated ? [truncated] : []), route];
-      const cost = results.reduce((sum, result) => sum + estimateCost(result.model, result.usage), 0);
+      // A shared link is split without a model (model "none"): it costs nothing.
+      const cost = results.reduce((sum, result) => sum + (result.model === "none" ? 0 : estimateCost(result.model, result.usage)), 0);
       const thinkingTokens = results.reduce((sum, result) => sum + result.usage.thinkingTokens, 0);
       record.thinkingTokens = thinkingTokens;
       record.cost = cost;

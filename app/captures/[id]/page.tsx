@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CaptureVideo } from "@/components/VideoCard";
 import TokenGate from "@/components/TokenGate";
 import { vaultFetch, type VaultJSON } from "@/components/vault-data";
 import type { Receipt, ReceiptItem } from "@/lib/db/receipts";
@@ -166,7 +167,7 @@ function ReceiptView() {
       {message && <p role="status">{message}</p>}
       <details style={{ marginTop: 16 }}>
         <summary>Every word you said is kept</summary>
-        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "#333" }}>{capture.body}</p>
+        <><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "#333" }}>{capture.body}</p><CaptureVideo body={capture.body} /></>
       </details>
       {moving && vault && <MovePicker item={moving} vault={vault} busy={busy} onMove={(target) => void move(target)}
         onClose={() => setMoving(null)} />}

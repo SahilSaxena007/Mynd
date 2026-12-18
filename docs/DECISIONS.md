@@ -1894,3 +1894,23 @@ the format check in `lib/transcribe/wav.ts`.
   with up to three notes naming the people or the subject (plain substring search, owner-scoped).
 - **Meeting names (B5):** the people on the calendar event running when a meeting was recorded are
   offered as one-tap names after "Me". The person still picks; a calendar that can't be read offers none.
+
+### 2026-12-18 — B8 Share a YouTube link into Mynd
+- **Two ways in, one endpoint.** `POST /api/captures/link` takes what a share hands over (`title`,
+  `text`, `url`). The web app is a share target (`share_target` in the manifest → `/share`), so once
+  Mynd is installed from Chrome on Android it is in the Share menu, YouTube's included. The Expo app
+  (`mobile/`, the B2 session's) can send the same request from an Android share intent; that wiring is
+  left to that session.
+- **YouTube only in the beta** (P8). The video id is read from the link by code (watch, youtu.be,
+  Shorts, mobile, Music, live, embed; any other host is refused with a plain message). Title and channel
+  come from YouTube's public oEmbed (no key); if it doesn't answer, the link is saved anyway as
+  "YouTube video". The thumbnail is never stored: it is derived from the id
+  (`i.ytimg.com/vi/<id>/hqdefault.jpg`), shown with no referrer.
+- **Filed like a thought, but never split.** A capture of kind `link` is one item by construction (no
+  split model call, no cost); the router still picks where it goes. Its text is "YouTube: <title>
+  (<channel>)" and the link on its own line, plus any words the person added.
+- **Links are never lost in filing (all captures).** If a written note drops or changes any link that
+  was in the item, the original words are filed instead (`hasDroppedLink`, part of content coverage).
+- **A bare YouTube link in a note shows its thumbnail** (NoteBody), as do captures and the receipt.
+- **Shared once.** The same video shared again within ten minutes returns the first capture (a per-owner,
+  per-link lock makes simultaneous shares wait for each other).

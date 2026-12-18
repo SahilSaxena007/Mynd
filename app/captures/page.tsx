@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CaptureVideo } from "@/components/VideoCard";
 import TokenGate from "@/components/TokenGate";
 import { clearToken, authHeader } from "@/components/token";
 import type { Capture } from "@/lib/db/types";
@@ -42,7 +43,7 @@ function CapturesLog() {
           <article key={capture.id} style={{ borderTop: "1px solid #ccc", padding: "16px 0" }}>
             <time dateTime={capture.capturedAt}>{new Date(capture.capturedAt).toLocaleString()}</time>
             {" "}<span><span aria-hidden="true" style={{ color: capture.status === "skipped" ? "#666" : capture.status === "failed" ? "#b22" : capture.status === "processed" ? "#287a35" : "#866000" }}>●</span> {capture.status}</span>
-            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{capture.body}</p>
+            <><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{capture.body}</p><CaptureVideo body={capture.body} /></>
             {capture.kind === "meeting" ? <Link href={`/meetings/${capture.id}`}>{capture.status === "processed" ? "Open the meeting →" : "Name this meeting →"}</Link>
               : capture.status === "processed" && <Link href={`/captures/${capture.id}`}>See where it went →</Link>}
           </article>

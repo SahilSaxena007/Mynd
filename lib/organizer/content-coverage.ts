@@ -4,7 +4,14 @@ function words(text: string): string[] {
   return text.toLowerCase().match(/\p{L}{3,}/gu) ?? [];
 }
 
+// B8: a link in what was said is kept character for character, or the original words are filed.
+export function hasDroppedLink(itemText: string, writtenText: string, targetBody = ""): boolean {
+  const links = itemText.match(/https?:\/\/[^\s<>()"]+/g) ?? [];
+  return links.some((link) => !writtenText.includes(link) && !targetBody.includes(link));
+}
+
 export function hasDroppedContent(itemText: string, writtenText: string, targetBody = ""): boolean {
+  if (hasDroppedLink(itemText, writtenText, targetBody)) return true;
   const written = new Set(words(writtenText));
   // Spaces enforce whole-word boundaries when checking an already-present sentence.
   const existing = ` ${words(targetBody).join(" ")} `;
