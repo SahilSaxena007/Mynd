@@ -52,9 +52,8 @@ OG8, CI). **Staging is live (P13):** https://mynd-staging.up.railway.app, deploy
 branch, own database, no cron. On 2026-12-17 checks 1, 2, 4, 5 and 6 of `docs/staging.md` passed from
 Claude's session; check 3 (each token rejected by the other site) and "not in production's Captures"
 need the production token, so Sahil does those by hand. B0 on staging: OG8 done; Ask now reads as
-short Markdown with numbered source chips and no cost; `ANSWER_MODEL` answers live. **B0 pending (not a blocker):** the organise models
-(`ORGANIZE_MODEL`, route) get their live check the first time organise runs on staging; the laptop
-dry run was skipped (reported 2026-12-17 via Sahil's planning session). Production is untouched: nothing
+short Markdown with numbered source chips and no cost; `ANSWER_MODEL` answers live. The organise models
+(`ORGANIZE_MODEL`, route) were checked live by staging's first cron run (2026-12-18 07:04 UTC, below). Production is untouched: nothing
 merges to `main` until Sahil's final walk-through.
 
 **Final walk-through (Sahil, before anything reaches `main`):**
