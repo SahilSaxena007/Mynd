@@ -36,12 +36,12 @@ export default function PrepCalls({ className = "", onRecord }: { className?: st
       <CalendarIcon size={18} stroke="var(--violet)" />
       <p className="eyebrow violet">{callLine(call)}</p>
     </div>
-    <p className="card-title">{call.title}</p>
+    <h2 className="card-h">{call.title}</h2>
     {call.notes.length ? <>
       <ul className="bullets">
         {call.notes.map((note) => <li key={note.id}><Link href={`/note/${note.id}`} style={{ color: "inherit" }}>{note.title}</Link></li>)}
       </ul>
-      <p className="tiny">From {call.notes.length === 1 ? "1 note" : `${call.notes.length} notes`} that mention it</p>
+      <p className="meta">From {call.notes.length === 1 ? "1 note" : `${call.notes.length} notes`} that mention it</p>
     </> : <p className="small">Nothing in your spaces about it yet.</p>}
     {onRecord && <button type="button" className="link-btn text-link" style={{ alignSelf: "flex-start" }} onClick={onRecord}>Record this call</button>}
   </section>)}</>;

@@ -174,34 +174,35 @@ function Today() {
       <div className="col"><CardSkeleton lines={4} /><CardSkeleton lines={2} /></div>
       <div className="col"><CardSkeleton lines={3} /></div>
       <div className="col"><CardSkeleton lines={3} tall /></div>
-    </div> : <div className="today-cols">
+    </div> : <div className="today-cols stagger-cols">
       <div className="col">
         <PrepCalls className="o1" onRecord={() => open("meeting")} />
         {filed && <section className="card o5">
-          <p className="eyebrow green">Filed since yesterday</p>
-          {filed.captures ? <p>{plural(filed.captures, "capture")}{filed.items.length ? ` became ${plural(filed.items.length, "item")}${spaces ? ` in ${plural(spaces, "space")}` : ""}` : " filed"}.
+          <div className="card-head"><h2>Filed since yesterday</h2>{filed.captures > 0 && <span className="meta">{plural(filed.captures, "capture")}</span>}</div>
+          {filed.captures ? <p className="body-text">{plural(filed.captures, "capture")}{filed.items.length ? ` became ${plural(filed.items.length, "item")}${spaces ? ` in ${plural(spaces, "space")}` : ""}` : " filed"}.
             {waiting ? ` ${waiting} ${waiting === 1 ? "waits" : "wait"} for you to decide.` : " Every word is kept."}</p>
-            : <p>Nothing new since yesterday.</p>}
+            : <p className="body-text muted">Nothing new since yesterday.</p>}
           {filed.captures ? <Link href="/captures" className="text-link">See where each went</Link>
             : <button type="button" className="link-btn text-link" style={{ alignSelf: "flex-start" }} onClick={() => open()}>Say something</button>}
         </section>}
       </div>
       <div className="col">
         {(decisions > 0 || toName > 0) && <section className="card amber o2">
-          <p className="eyebrow">{plural(decisions + toName, "thing")} {decisions + toName === 1 ? "needs" : "need"} you</p>
-          {decisions > 0 && <Link href="/quick-calls" className="spread" style={{ color: "inherit", textDecoration: "none" }}>
-            <span>{decisions === 1 ? "1 thing Mynd wasn't sure where to put" : `${decisions} things Mynd wasn't sure where to put`}</span>
+          <div className="card-head"><h2>Needs you</h2><span className="meta" style={{ color: "var(--amber-ink)" }}>{plural(decisions + toName, "thing")}</span></div>
+          {decisions > 0 && <Link href="/quick-calls" className="need-row">
+            <span><strong>{decisions === 1 ? "1 thing" : `${decisions} things`}</strong> Mynd wasn&apos;t sure where to put</span>
             <span className="text-link" style={{ color: "var(--amber-ink)" }}>Decide</span></Link>}
-          {toName > 0 && <Link href="/meetings" className="spread" style={{ color: "inherit", textDecoration: "none" }}>
-            <span>{toName === 1 ? "A meeting is waiting for names" : `${toName} meetings are waiting for names`}</span>
+          {toName > 0 && <Link href="/meetings" className="need-row">
+            <span><strong>{toName === 1 ? "A meeting" : `${toName} meetings`}</strong> {toName === 1 ? "is" : "are"} waiting for names</span>
             <span className="text-link" style={{ color: "var(--amber-ink)" }}>Name</span></Link>}
         </section>}
         <section className="card o3">
-          <p className="eyebrow">To do today</p>
-          {dueToday.length === 0 && <p className="muted" style={{ fontSize: 15 }}>Nothing due today.</p>}
+          <div className="card-head"><h2>To do today</h2>
+            <span className="meta">{dueToday.length ? `${dueToday.length} due` : "All clear"}</span></div>
+          {dueToday.length === 0 && <p className="body-text muted">Nothing due today.</p>}
           {dueToday.slice(0, 8).map((todo) => todoRow(todo, false))}
           {soon.length > 0 && <>
-            <p className="eyebrow" style={{ marginTop: 6 }}>Coming up</p>
+            <p className="section-label">Coming up</p>
             {soon.slice(0, 5).map((todo) => todoRow(todo, true))}
           </>}
           {todos.length > 0 && <Link href="/todo" className="text-link">All to-dos ({todos.length})</Link>}
@@ -209,18 +210,17 @@ function Today() {
       </div>
       <div className="col">
         {idea && <section className="card violet o4">
-          <p className="eyebrow">An idea from {weeksAgo(idea.updatedAt)}</p>
-          <p style={{ fontSize: 15, lineHeight: 1.45 }}><strong>{idea.title}</strong></p>
-          <p style={{ fontSize: 15, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-            {plain(idea.excerpt)}</p>
-          <p className="tiny" style={{ color: "var(--violet-ink)" }}>In {idea.folderName}</p>
+          <p className="eyebrow">An idea from {weeksAgo(idea.updatedAt)} · {idea.folderName}</p>
+          <h2 className="card-h">{idea.title}</h2>
+          <blockquote className="body-text hang clamp" style={{ margin: 0, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            &ldquo;{plain(idea.excerpt)}&rdquo;</blockquote>
           <div className="row">
             <Link href={`/note/${idea.id}`} className="btn soft">Open the note</Link>
             <button type="button" className="btn ghost" style={{ color: "#4a31a8" }} onClick={() => snooze(idea.id)}>Not now</button>
           </div>
         </section>}
         <Link href="/calendar" className="card o6" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <span>Book something in your calendar</span><span className="text-link" aria-hidden="true">→</span>
+          <span className="card-h" style={{ fontSize: 17 }}>Book something in your calendar</span><span className="text-link" aria-hidden="true">→</span>
         </Link>
       </div>
     </div>}

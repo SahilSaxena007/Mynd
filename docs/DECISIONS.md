@@ -2026,3 +2026,24 @@ like the phone boards, laptop like `Desktop.dc.html`; one application, same rout
   set of tabs. The app keeps the vault inside the system bars (react-native-safe-area-context): the
   status bar and gesture bar areas are #F6F5F2, with dark status-bar icons. Because the WebView no
   longer runs under the bars, its `env(safe-area-inset-*)` is 0 and the site's padding is never doubled.
+
+### 2026-12-19 — B10.1 Readability and motion polish
+Sahil on B10: "Looks pretty right", but Today and Captures were hard to read (section labels and text in
+the same face and size). Colours unchanged.
+- **One type scale:** page title (Space Grotesk 30/36) > card title (Grotesk 20/21) > section label
+  (Inter 13 caps) > body (Inter 15–16, line length capped at 68ch) > meta (Inter 13–14, muted,
+  tabular numbers). Every Today card now opens with a title line. Nothing is smaller than 13px.
+- **Captures is a list you scan:** grouped Today / Yesterday / This week / month, time column with the
+  type icon under it, one-line bold title (a shared video's title, a meeting without "Speaker 1:"), a
+  two-line muted snippet, and the state in words with a coloured dot.
+- **Motion:** every press scales to 0.97; the sheet and the active tab settle on a spring; cards and
+  list groups come in staggered (under 0.25 s); ticks animate. Reduced motion turns all of it off,
+  delays included.
+- **Polish rules:** the page head sits on the cards' edge; shadows carry the ink's violet hue; the
+  idea's quote mark hangs; focus rings stay visible on inputs; nothing scrolls sideways; full screens
+  use svh/dvh. Links shared anywhere get Open Graph and Twitter tags and a 1200×630 preview picture
+  (`app/opengraph-image.tsx`, also for `/join`), with absolute URLs from `APP_URL` or Railway's public
+  domain.
+- **The "recordings waiting to file" banner is native** (`mobile/src/Home.tsx`), so its fix (gone
+  after File now, × dismisses) is the B2 session's.
+- Before/after at 390 and 1440: `docs/b10.1/`.

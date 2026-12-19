@@ -10,9 +10,16 @@ const staging = isStaging();
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter", display: "swap" });
 const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-grotesk", display: "swap" });
 
+// Absolute links for the share preview: APP_URL if set, else the public host Railway gives the build.
+const origin = process.env.APP_URL?.trim() || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : undefined);
+const line = "Say it once. It comes back when it matters.";
+
 export const metadata: Metadata = {
+  ...(origin ? { metadataBase: new URL(origin) } : {}),
   title: staging ? "Mynd (staging)" : "Mynd",
-  description: "A personal second brain.",
+  description: line,
+  openGraph: { title: "Mynd", description: line, type: "website", siteName: "Mynd" },
+  twitter: { card: "summary_large_image", title: "Mynd", description: line },
 };
 
 export const viewport: Viewport = { themeColor: "#F6F5F2", viewportFit: "cover" };

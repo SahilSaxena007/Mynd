@@ -16,6 +16,9 @@ export const SpacesIcon = (p: IconProps) => <Line {...p}><rect x="3" y="3" width
 export const MicIcon = (p: IconProps) => <Line {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></Line>;
 export const CapturesIcon = (p: IconProps) => <Line {...p}><path d="M4 13h4l2 3h4l2-3h4" />
   <path d="M5.5 6.5 4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5l-1.5-6.5A2 2 0 0 0 16.6 5H7.4a2 2 0 0 0-1.9 1.5z" /></Line>;
+export const ThoughtIcon = (p: IconProps) => <Line {...p}><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.1A8 8 0 1 1 20 12z" /></Line>;
+export const LinkIcon = (p: IconProps) => <Line {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+  <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></Line>;
 export const SearchIcon = (p: IconProps) => <Line {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></Line>;
 export const PeopleIcon = (p: IconProps) => <Line {...p}><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" />
   <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c2.8 0 5 2.2 5 5" /></Line>;
