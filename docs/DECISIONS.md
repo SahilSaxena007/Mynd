@@ -1995,3 +1995,29 @@ notes, meetings, calendar) in a WebView (`mobile/src/Vault.tsx`), with native ca
 - Android back goes back in the page's history. Pull down at the top to refresh (injected script; the
   WebView's own pull-to-refresh is iOS-only). A load failure shows "Can't reach Mynd" with Retry.
   Recordings waiting to file show as a banner over the vault. The share menu still works.
+
+### 2026-12-19 — B10 One web app built to the mock-ups
+Sahil (via the planning session): "the one web app, the final one, based on the mockups"; phone looks
+like the phone boards, laptop like `Desktop.dc.html`; one application, same routes and data.
+- **One stylesheet** (`app/mynd.css`, Look A tokens; Inter and Space Grotesk via next/font). The old
+  per-page inline styles and NoteBody's styled-jsx are gone. Under 768px: bottom tabs Today · Spaces ·
+  mic · Captures · Ask (README override: Meetings sit in Captures as All | Meetings). From 768px: a
+  248px sidebar. Skeletons hold each card's space; motion is off under prefers-reduced-motion.
+- **Capture is a sheet** (`CaptureSheet.tsx`) over any screen; Space opens it on the laptop. In the
+  Android app it calls the native recorder (B2-11 bridge). In a browser it records 16 kHz mono WAV
+  (`components/recorder.ts`) and posts to the existing `/api/capture/audio`, with typed notes
+  timestamped; the text draft stays in localStorage until the server confirms (CAP2). If writing up
+  fails, the recording stays on screen.
+- **Spaces = folders, renamed in the UI only.** Colour comes from the stored colour, else a fixed map,
+  else a hash. The only new data path: `PATCH /api/folders/{id}` changes name and/or colour (palette
+  only), owner-scoped in SQL (`updateFolderLook`), anything else answers 400. `spaces:check` (offline +
+  database) in CI.
+- **First run** (`/welcome`): connect Google Calendar → approve or rename/recolour the suggested spaces
+  → first talk. Shown once, when the vault and captures are empty; skippable. No Apple Notes.
+- **Differences from the boards, on purpose:** no Meetings in the sidebar (they live in Captures); no
+  live transcript on the web (written up after Done) and "keep this tab open" instead of "phone in your
+  pocket"; the receipt has a "Saved, filed at the next run" state because filing runs twice a day; the
+  meeting Recording tab has no player (audio stays on the phone until recordings have storage); "Next
+  up" shows only within 30 minutes (the calendar window B7 reads); first run has no "found while
+  reading" card and only rename/recolour (no merge/split); the note toolbar shows only while editing;
+  the prep card shows notes that mention the call, not a "you said you'd raise" line (no such data).

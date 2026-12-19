@@ -28,7 +28,8 @@ export default function SignedIn() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setError(token ? "Site storage is unavailable. Enable it to sign in." : messages[params.get("error") ?? ""] ?? messages.failed);
   }, []);
-  return <main style={{ maxWidth: 420, margin: "10vh auto 0", textAlign: "center", padding: 16 }}>
-    {error ? <><p role="alert">{error}</p><Link href="/">Back to sign in</Link></> : <p role="status">Signing you in…</p>}
-  </main>;
+  return <main className="gate"><div className="gate-card">
+    {error ? <><p role="alert" className="notice error">{error}</p><Link href="/" className="btn block">Back to sign in</Link></>
+      : <p role="status" className="muted">Signing you in…</p>}
+  </div></main>;
 }

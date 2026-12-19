@@ -1,25 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { CaptureVideo } from "@/components/VideoCard";
 import TokenGate from "@/components/TokenGate";
-import { vaultFetch, type VaultJSON } from "@/components/vault-data";
+import { forgetVault, vaultFetch, type VaultJSON } from "@/components/vault-data";
+import { CheckCircleIcon, ChevronLeftIcon } from "@/components/icons";
+import { ErrorNote, Loading } from "@/components/ui";
+import { when } from "@/components/when";
 import type { Receipt, ReceiptItem } from "@/lib/db/receipts";
 
 type ReceiptJSON = Omit<Receipt, "capture"> & { capture: Omit<Receipt["capture"], "capturedAt"> & { capturedAt: string } };
 
-const chip: React.CSSProperties = {
-  display: "flex", width: "100%", textAlign: "left", gap: 12, alignItems: "flex-start", padding: "12px 14px",
-  border: "1px solid #ddd", borderRadius: 12, background: "#fff", font: "inherit", color: "inherit", cursor: "pointer",
-};
 const counts = ["no things", "1 thing", "2 things", "3 things", "4 things", "5 things", "6 things", "7 things", "8 things", "9 things"];
 
 function where(item: ReceiptItem): string {
   const d = item.destination;
   if (d.kind === "note") return `${d.folderName} › ${d.noteTitle}${d.section ? ` › ${d.section}` : ""}`;
-  return d.kind === "waiting" ? "Waiting for you in Quick Calls" : "Not filed (you dismissed it)";
+  return d.kind === "waiting" ? "Waiting for you to decide" : "Not filed (you dismissed it)";
+}
+
+function Destination({ item }: { item: ReceiptItem }) {
+  const d = item.destination;
+  if (d.kind === "note") return <span className="meta"><span className="pill">{d.folderName}</span>
+    {d.noteTitle}{d.section ? ` › ${d.section}` : ""}{d.moved ? " (moved by you)" : ""}</span>;
+  return <span className="meta"><span className={`pill ${d.kind === "waiting" ? "amber" : "grey"}`}>{d.kind === "waiting" ? "Needs you" : "Not filed"}</span>
+    {d.kind === "waiting" ? "Mynd wasn't sure. Tap to choose where it goes." : "You dismissed it"}</span>;
 }
 
 async function fetchReceipt(id: string): Promise<ReceiptJSON> {
@@ -35,28 +42,27 @@ function MovePicker({ item, vault, onMove, onClose, busy }: {
 }) {
   const current = item.destination.kind === "note" ? item.destination.noteId : null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Move to" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.35)",
-      display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 10 }} onClick={onClose}>
-      <div style={{ background: "#fff", width: "100%", maxWidth: 640, maxHeight: "75vh", overflowY: "auto",
-        borderRadius: "16px 16px 0 0", padding: 16 }} onClick={(event) => event.stopPropagation()}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <h2 style={{ margin: "4px 0 8px", fontSize: 18 }}>Move to…</h2>
-          <button type="button" onClick={onClose}>Cancel</button>
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Move to" onClick={(event) => event.stopPropagation()}>
+        <div className="grabber" aria-hidden="true" />
+        <div className="spread">
+          <h2 className="card-title" style={{ fontSize: 18 }}>Move to…</h2>
+          <button type="button" className="btn small" onClick={onClose}>Cancel</button>
         </div>
-        <p style={{ margin: "0 0 12px", color: "#555", overflowWrap: "anywhere" }}>“{item.text}”</p>
+        <p className="small" style={{ overflowWrap: "anywhere" }}>“{item.text}”</p>
         {vault.folders.map((folder) => (
-          <section key={folder.id} style={{ marginBottom: 12 }}>
-            <h3 style={{ fontSize: 14, margin: "8px 0 4px", color: "#555" }}>{folder.name}</h3>
-            {vault.notes.filter((note) => note.folderId === folder.id).map((note) => (
-              <button key={note.id} type="button" disabled={busy || note.id === current}
-                onClick={() => onMove({ noteId: note.id })} style={{ ...chip, marginBottom: 6, padding: "10px 12px" }}>
-                {note.title}{note.id === current ? " (it's here now)" : ""}
-              </button>
-            ))}
-            <button type="button" disabled={busy} onClick={() => onMove({ folderId: folder.id })}
-              style={{ ...chip, padding: "10px 12px", borderStyle: "dashed", color: "#333" }}>
-              + New note in {folder.name}
-            </button>
+          <section key={folder.id} className="stack" style={{ gap: 6 }}>
+            <h3 className="eyebrow">{folder.name}</h3>
+            <div className="chips">
+              {vault.notes.filter((note) => note.folderId === folder.id).map((note) => (
+                <button key={note.id} type="button" className="chip" disabled={busy || note.id === current}
+                  aria-pressed={note.id === current} onClick={() => onMove({ noteId: note.id })}>
+                  {note.title}{note.id === current ? " (it's here now)" : ""}
+                </button>
+              ))}
+              <button type="button" className="chip" disabled={busy} onClick={() => onMove({ folderId: folder.id })}
+                style={{ borderStyle: "dashed" }}>+ New note in {folder.name}</button>
+            </div>
           </section>
         ))}
       </div>
@@ -67,6 +73,7 @@ function MovePicker({ item, vault, onMove, onClose, busy }: {
 function ReceiptView() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const fresh = useSearchParams().get("new") === "1";
   const [receipt, setReceipt] = useState<ReceiptJSON | null>(null);
   const [vault, setVault] = useState<VaultJSON | null>(null);
   const [error, setError] = useState("");
@@ -114,6 +121,7 @@ function ReceiptView() {
       setMoving(null);
       setPointing(false);
       setVault(null);
+      forgetVault();
       setReceipt(await fetchReceipt(id));
     } catch {
       setMessage("Could not move it. Try again.");
@@ -122,59 +130,66 @@ function ReceiptView() {
     }
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!receipt) return <p role="status">Loading…</p>;
+  if (error) return <main className="page"><ErrorNote>{error}</ErrorNote></main>;
+  if (!receipt) return <main className="page"><Loading cards={2} /></main>;
   const { capture, items, earlierNotes } = receipt;
   const filed = capture.status === "processed";
+  const count = counts[items.length] ?? `${items.length} things`;
   return (
-    <section style={{ maxWidth: 640 }}>
-      <p><Link href="/captures">← Captures</Link></p>
-      <time dateTime={capture.capturedAt} style={{ color: "#555" }}>{new Date(capture.capturedAt).toLocaleString()}</time>
-      {!filed ? (
-        <h1 style={{ fontSize: 22 }}>{capture.status === "pending" ? "Not filed yet. It will be soon." : capture.status === "skipped" ? "You chose to skip this one." : "This one couldn't be filed. It will be tried again."}</h1>
-      ) : items.length ? (
-        <>
-          <h1 style={{ fontSize: 22, lineHeight: 1.3 }}>You said {counts[items.length] ?? `${items.length} things`}. Here’s where each one went.</h1>
-          <ol style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
-            {items.map((item) => (
-              <li key={item.id}>
-                <button type="button" style={{ ...chip, cursor: item.destination.kind === "dismissed" ? "default" : "pointer",
-                  outline: pointing && item.destination.kind === "note" ? "2px solid #2563eb" : undefined }}
-                  onClick={() => void open(item)} aria-label={`${item.text}. ${where(item)}.${item.destination.kind === "note" ? " Tap to move." : item.destination.kind === "waiting" ? " Tap to open Quick Calls." : ""}`}>
-                  <span aria-hidden="true" style={{ fontVariantNumeric: "tabular-nums", color: "#888", minWidth: 16 }}>{item.position}</span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", overflowWrap: "anywhere" }}>{item.text}</span>
-                    <span style={{ display: "block", fontSize: 13, color: item.destination.kind === "note" ? "#287a35" : "#866000", marginTop: 4 }}>
-                      {item.destination.kind === "note" ? "→ " : ""}{where(item)}{item.destination.kind === "note" && item.destination.moved ? " (moved by you)" : ""}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-          {items.some((item) => item.destination.kind === "note") && (
-            <p><button type="button" onClick={() => setPointing(true)}
-              style={{ background: "none", border: 0, padding: 0, color: "#2563eb", textDecoration: "underline", font: "inherit", cursor: "pointer" }}>
-              Something went to the wrong place</button>{pointing ? " · Tap the one that’s wrong." : ""}</p>
-          )}
-        </>
-      ) : (
-        <>
-          <h1 style={{ fontSize: 22 }}>Filed before receipts existed. It went into:</h1>
-          <ul>{earlierNotes.map((note) => <li key={note.noteId}><Link href={`/note/${note.noteId}`}>{note.folderName} › {note.noteTitle}</Link></li>)}</ul>
-        </>
-      )}
-      {message && <p role="status">{message}</p>}
-      <details style={{ marginTop: 16 }}>
-        <summary>Every word you said is kept</summary>
-        <><p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "#333" }}>{capture.body}</p><CaptureVideo body={capture.body} /></>
+    <main className="page" style={{ minHeight: "100%" }}>
+      <Link href="/captures" className="back phone-only"><ChevronLeftIcon size={18} />Captures</Link>
+      <header className="page-head" style={{ gap: 6 }}>
+        <p className="row" style={{ gap: 8, fontSize: 13, fontWeight: 600, color: filed ? "var(--green)" : capture.status === "failed" ? "var(--red)" : "var(--amber-ink)" }}>
+          <CheckCircleIcon size={20} strokeWidth={2.2} />
+          {filed ? `Filed · said ${when(capture.capturedAt).replace(/^(Today|Yesterday)/, (day) => day.toLowerCase())}`
+            : fresh ? "Saved just now" : `Saved · ${when(capture.capturedAt)}`}
+        </p>
+        <h1 className="title" style={{ fontSize: 28 }}>{!filed ? capture.status === "pending" ? "Saved. It gets filed at the next run."
+          : capture.status === "skipped" ? "You chose to skip this one." : "This one couldn't be filed yet. It will be tried again."
+          : items.length ? `You said ${count}. Here’s where each one went.` : "Filed before receipts existed. It went into:"}</h1>
+        {capture.status === "pending" && <p className="lede">Mynd files twice a day. This page then shows where each part went.</p>}
+      </header>
+      {filed && items.length > 0 && <>
+        <ol className="card list" style={{ listStyle: "none", margin: 0 }}>
+          {items.map((item) => (
+            <li key={item.id} className="list-row" style={{ padding: 0 }}>
+              <button type="button" onClick={() => void open(item)}
+                style={{ all: "unset", cursor: item.destination.kind === "dismissed" ? "default" : "pointer", display: "flex", flexDirection: "column",
+                  gap: 6, padding: "14px 0", borderRadius: 8, outline: pointing && item.destination.kind === "note" ? "2px solid var(--violet)" : undefined,
+                  outlineOffset: 4 }}
+                aria-label={`${item.text}. ${where(item)}.${item.destination.kind === "note" ? " Tap to move." : item.destination.kind === "waiting" ? " Tap to decide." : ""}`}>
+                <span className="list-text" style={{ overflowWrap: "anywhere" }}>“{item.text}”</span>
+                <Destination item={item} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      </>}
+      {filed && !items.length && <section className="card list">
+        {earlierNotes.map((note) => <Link key={note.noteId} href={`/note/${note.noteId}`} className="list-row">
+          <span className="meta"><span className="pill">{note.folderName}</span>{note.noteTitle}</span></Link>)}
+      </section>}
+      {message && <p role="status" className="notice ok">{message}</p>}
+      {pointing && <p role="status" className="notice">Tap the one that’s in the wrong place.</p>}
+      <details className="card green">
+        <summary style={{ cursor: "pointer", listStyle: "none" }}>
+          <strong style={{ display: "block", fontSize: 14 }}>Every word you said is kept.</strong>
+          <span style={{ fontSize: 13, lineHeight: 1.45, color: "#24533a" }}>Nothing was added that you didn’t say. Tap to read it as you said it.</span>
+        </summary>
+        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", color: "var(--ink-2)", fontSize: 15, marginTop: 10 }}>{capture.body}</p>
+        <CaptureVideo body={capture.body} />
       </details>
+      <div className="actions">
+        <button type="button" className="btn primary block" onClick={() => router.push(fresh ? "/" : "/captures")}>Done</button>
+        {filed && items.some((item) => item.destination.kind === "note") && !pointing &&
+          <button type="button" className="btn ghost block" onClick={() => setPointing(true)}>Something went to the wrong place</button>}
+      </div>
       {moving && vault && <MovePicker item={moving} vault={vault} busy={busy} onMove={(target) => void move(target)}
         onClose={() => setMoving(null)} />}
-    </section>
+    </main>
   );
 }
 
 export default function ReceiptPage() {
-  return <TokenGate><ReceiptView /></TokenGate>;
+  return <TokenGate><Suspense fallback={null}><ReceiptView /></Suspense></TokenGate>;
 }

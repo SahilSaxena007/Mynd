@@ -4,6 +4,9 @@ import { isInNativeApp } from "@/components/native-app";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import TokenGate from "@/components/TokenGate";
+import { WELCOMED } from "@/components/first-run";
+import { ChevronLeftIcon } from "@/components/icons";
+import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { vaultFetch } from "@/components/vault-data";
 import type { Attendee, Proposal } from "@/lib/db/calendar";
 
@@ -22,10 +25,6 @@ const RESULTS: Record<string, string> = {
   failed: "Connecting failed. Try again.",
 };
 
-const button: React.CSSProperties = { minHeight: 48, padding: "0 18px", font: "inherit", borderRadius: 10, cursor: "pointer" };
-const field: React.CSSProperties = { display: "block", width: "100%", boxSizing: "border-box", minHeight: 44, font: "inherit",
-  padding: "6px 10px", marginTop: 4 };
-const label: React.CSSProperties = { display: "block", fontSize: 15, color: "#555", marginTop: 10 };
 
 function json(body: unknown): RequestInit {
   return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -74,55 +73,54 @@ function ProposalCard({ initial, onDone }: { initial: ProposalJSON; onDone: () =
   }
 
   if (proposal.status === "approved") {
-    return <section style={{ border: "1px solid #b7e1c1", background: "#effaf2", borderRadius: 12, padding: 14 }}>
+    return <section className="card green">
       <strong>Added to your calendar ✓</strong>
-      <p style={{ margin: "4px 0 0" }}>{proposal.title}{proposal.sendInvites ? " · invites sent" : ""}</p>
-      <button type="button" style={{ ...button, marginTop: 8 }} onClick={onDone}>Done</button>
+      <p>{proposal.title}{proposal.sendInvites ? " · invites sent" : ""}</p>
+      <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={onDone}>Done</button>
     </section>;
   }
 
-  return <section style={{ border: "1px solid #e3e3e3", borderRadius: 12, padding: 14 }}>
-    <p style={{ margin: 0, color: "#666", fontSize: 14 }}>You said: “{proposal.request}”{proposal.answer ? ` — “${proposal.answer}”` : ""}</p>
+  return <section className="card">
+    <p className="small">You said: “{proposal.request}”{proposal.answer ? ` — “${proposal.answer}”` : ""}</p>
     {proposal.question && !proposal.answer && <form onSubmit={(event) => { event.preventDefault();
       void act("answer", () => vaultFetch(`/api/calendar/proposals/${proposal.id}/answer`, json({ answer })),
         (result) => { if (result.proposal) { load(result.proposal); setAnswer(""); } }); }}
-      style={{ background: "#fff8e6", borderRadius: 10, padding: "8px 12px", marginTop: 10 }}>
+      className="card amber" style={{ padding: 14, gap: 8 }}>
       <strong style={{ display: "block" }}>{proposal.question}</strong>
-      <input aria-label="Your answer" value={answer} maxLength={1000} onChange={(event) => setAnswer(event.target.value)} style={field} />
-      <button type="submit" style={{ ...button, marginTop: 8 }} disabled={!!busy || !answer.trim()}>{busy === "answer" ? "Reading…" : "Answer"}</button>
+      <input aria-label="Your answer" className="input" value={answer} maxLength={1000} onChange={(event) => setAnswer(event.target.value)} />
+      <button type="submit" className="btn primary" style={{ alignSelf: "flex-start" }} disabled={!!busy || !answer.trim()}>{busy === "answer" ? "Reading…" : "Answer"}</button>
     </form>}
-    <label style={label}>What
-      <input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} style={field} /></label>
-    <label style={label}>When ({proposal.timeZone})
-      <input type="datetime-local" value={startLocal} step={300} onChange={(event) => setStartLocal(event.target.value.slice(0, 16))} style={field} /></label>
-    <label style={label}>How long
-      <select value={duration} onChange={(event) => setDuration(Number(event.target.value))} style={field}>
+    <label className="field">What
+      <input className="input" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} /></label>
+    <label className="field">When ({proposal.timeZone})
+      <input className="input" type="datetime-local" value={startLocal} step={300} onChange={(event) => setStartLocal(event.target.value.slice(0, 16))} /></label>
+    <label className="field">How long
+      <select className="select" value={duration} onChange={(event) => setDuration(Number(event.target.value))}>
         {[...new Set([15, 30, 45, 60, 90, 120, duration])].sort((a, b) => a - b).map((minutes) =>
           <option key={minutes} value={minutes}>{minutes < 60 ? `${minutes} minutes` : `${minutes / 60} hour${minutes === 60 ? "" : "s"}`}</option>)}
       </select></label>
-    <fieldset style={{ border: "none", padding: 0, margin: "10px 0 0" }}>
-      <legend style={{ fontSize: 15, color: "#555" }}>Who</legend>
-      {people.map((person, index) => <div key={index} style={{ display: "flex", gap: 6, marginTop: 4 }}>
-        <input aria-label="Name" placeholder="Name" value={person.name} maxLength={80} style={{ ...field, marginTop: 0 }}
+    <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+      <legend className="field" style={{ marginBottom: 6 }}>Who</legend>
+      {people.map((person, index) => <div key={index} style={{ display: "flex", gap: 6 }}>
+        <input aria-label="Name" className="input" placeholder="Name" value={person.name} maxLength={80}
           onChange={(event) => setPeople(people.map((other, at) => at === index ? { ...other, name: event.target.value } : other))} />
-        <input aria-label="Email" placeholder="Email (to invite)" type="email" value={person.email} style={{ ...field, marginTop: 0 }}
+        <input aria-label="Email" className="input" placeholder="Email (to invite)" type="email" value={person.email}
           onChange={(event) => setPeople(people.map((other, at) => at === index ? { ...other, email: event.target.value } : other))} />
-        <button type="button" aria-label="Remove" style={{ ...button, padding: "0 12px" }}
+        <button type="button" aria-label="Remove" className="btn" style={{ padding: "0 14px" }}
           onClick={() => setPeople(people.filter((_, at) => at !== index))}>×</button>
       </div>)}
-      <button type="button" style={{ ...button, marginTop: 6, minHeight: 40 }} onClick={() => setPeople([...people, { name: "", email: "" }])}>
+      <button type="button" className="btn small" style={{ alignSelf: "flex-start" }} onClick={() => setPeople([...people, { name: "", email: "" }])}>
         Add someone</button>
     </fieldset>
-    <label style={{ ...label, display: "flex", gap: 8, alignItems: "center", color: withEmail ? "#222" : "#999" }}>
-      <input type="checkbox" checked={invite && withEmail} disabled={!withEmail} onChange={(event) => setInvite(event.target.checked)}
-        style={{ width: 22, height: 22 }} />
+    <label className="check" style={{ color: withEmail ? "var(--ink)" : "var(--faint)" }}>
+      <input type="checkbox" checked={invite && withEmail} disabled={!withEmail} onChange={(event) => setInvite(event.target.checked)} />
       Send them an invite{withEmail ? "" : " (needs an email)"}</label>
-    {error && <p role="alert">{error}</p>}
-    <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-      <button type="button" style={{ ...button, background: "#245bc4", color: "white", border: "none" }}
+    <ErrorNote>{error}</ErrorNote>
+    <div className="row">
+      <button type="button" className="btn primary"
         disabled={!!busy || !title.trim() || !startLocal} onClick={() => void approve()}>
         {busy === "approve" ? "Adding…" : "Approve and add to calendar"}</button>
-      <button type="button" style={button} disabled={!!busy}
+      <button type="button" className="btn" disabled={!!busy}
         onClick={() => void act("dismiss", () => vaultFetch(`/api/calendar/proposals/${proposal.id}/dismiss`, json({})), onDone)}>
         Dismiss</button>
     </div>
@@ -137,6 +135,8 @@ function Calendar() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  // Connected during the first run (B10): the consent screen returns here, so offer the way back.
+  const [setupUnfinished] = useState(() => { try { return !window.localStorage.getItem(WELCOMED); } catch { return false; } });
 
   useEffect(() => {
     let live = true;
@@ -181,35 +181,33 @@ function Calendar() {
     try { await vaultFetch("/api/calendar/disconnect", json({})); setVersion(version + 1); } finally { setBusy(""); }
   }
 
-  return <main style={{ maxWidth: 680, margin: "0 auto", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.5, color: "#222" }}>
-    <p><Link href="/">← Today</Link></p>
-    <h1>Calendar</h1>
-    {result && RESULTS[result] && <p role="status" style={{ background: result === "connected" ? "#effaf2" : "#fff4f2",
-      borderRadius: 10, padding: "8px 12px" }}>{RESULTS[result]}</p>}
-    {error && <p role="alert">{error}</p>}
-    {!status ? !error && <p role="status">Loading…</p>
-      : !status.connected ? <section>
-        <p>Connect Google Calendar to see what&apos;s coming up before each call, name meetings from who was invited,
-          and book things by saying them. Mynd only adds an event when you tap Approve.</p>
-        {status.signedInWithGoogle ? <button type="button" style={{ ...button, background: "#245bc4", color: "white", border: "none" }}
+  return <main className="page">
+    <Link href="/" className="back phone-only"><ChevronLeftIcon size={18} />Today</Link>
+    <PageHead title="Calendar" lede="Book things by saying them. Nothing reaches your calendar until you tap Approve." />
+    {result && RESULTS[result] && <p role="status" className={`notice ${result === "connected" ? "ok" : "error"}`}>{RESULTS[result]}
+      {setupUnfinished && <> <Link href="/welcome?step=spaces">Carry on setting up →</Link></>}</p>}
+    <ErrorNote>{error}</ErrorNote>
+    {!status ? !error && <Loading cards={1} head={false} />
+      : !status.connected ? <section className="card">
+        <p className="card-title">Connect Google Calendar</p>
+        <p className="small">See what&apos;s coming up before each call, name meetings from who was invited, and book things by saying them.
+          Mynd only adds an event when you tap Approve.</p>
+        {status.signedInWithGoogle ? <button type="button" className="btn primary" style={{ alignSelf: "flex-start" }}
           disabled={!!busy || !status.configured} onClick={() => void connect()}>{busy === "connect" ? "Opening Google…" : "Connect Google Calendar"}</button>
-          : <p style={{ color: "#555" }}>Sign out and sign in with Google first, then connect your calendar here.</p>}
+          : <p className="notice">Sign out and sign in with Google first, then connect your calendar here.</p>}
       </section>
       : <>
-        <form onSubmit={(event) => { event.preventDefault(); void propose(); }}>
-          <label style={{ ...label, marginTop: 0 }}>Book something
-            <textarea value={request} maxLength={2000} rows={2} onChange={(event) => setRequest(event.target.value)}
-              placeholder="Call with Priya Thursday at 3" style={{ ...field, resize: "vertical" }} /></label>
-          <button type="submit" style={{ ...button, marginTop: 8 }} disabled={!!busy || !request.trim()}>
+        <form className="card" onSubmit={(event) => { event.preventDefault(); void propose(); }}>
+          <label className="field">Book something
+            <textarea className="textarea" value={request} maxLength={2000} rows={2} onChange={(event) => setRequest(event.target.value)}
+              placeholder="Call with Priya Thursday at 3" /></label>
+          <button type="submit" className="btn primary" style={{ alignSelf: "flex-start" }} disabled={!!busy || !request.trim()}>
             {busy === "propose" ? "Reading…" : "Propose"}</button>
         </form>
-        <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
-          {proposals.map((proposal) => <ProposalCard key={proposal.id} initial={proposal}
-            onDone={() => setProposals(proposals.filter((other) => other.id !== proposal.id))} />)}
-        </div>
-        <p style={{ marginTop: 32, fontSize: 15, color: "#555" }}>Connected as {status.email}.{" "}
-          <button type="button" onClick={() => void disconnect()} disabled={!!busy}
-            style={{ font: "inherit", background: "none", border: "none", color: "#245bc4", cursor: "pointer", padding: 0 }}>Disconnect</button>
+        {proposals.map((proposal) => <ProposalCard key={proposal.id} initial={proposal}
+          onDone={() => setProposals(proposals.filter((other) => other.id !== proposal.id))} />)}
+        <p className="small" style={{ padding: "8px" }}>Connected as {status.email}.{" "}
+          <button type="button" className="link-btn" onClick={() => void disconnect()} disabled={!!busy}>Disconnect</button>
           {" · "}<a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">Google account access</a></p>
       </>}
   </main>;

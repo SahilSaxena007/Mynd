@@ -6,6 +6,8 @@ import TokenGate from "@/components/TokenGate";
 import { vaultFetch } from "@/components/vault-data";
 import { VideoThumb } from "@/components/VideoCard";
 import { youTubeId } from "@/lib/links/youtube";
+import { CheckCircleIcon } from "@/components/icons";
+import { ErrorNote, Loading } from "@/components/ui";
 
 // B8: where Android's Share menu lands when Mynd is installed from the browser (the web app's share
 // target). Saves the link at once; the organiser files it like a thought.
@@ -36,14 +38,22 @@ function Share() {
   }, [shared]);
 
   const id = [shared.url, ...`${shared.text} ${shared.title}`.split(/\s+/)].map((part) => youTubeId(part)).find(Boolean) ?? null;
-  return <main style={{ maxWidth: 520, margin: "0 auto", padding: "16px 0", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.5 }}>
-    {error ? <p role="alert">{error}</p> : !saved ? <p role="status">Saving…</p> : <>
-      <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>Saved to Mynd</h1>
-      {id && <VideoThumb id={id} title={saved.title ?? undefined} />}
-      <p style={{ margin: "8px 0 0" }}><strong>{saved.title ?? "YouTube video"}</strong>{saved.channel ? ` · ${saved.channel}` : ""}</p>
-      <p style={{ color: "#555" }}>It will be filed with your other thoughts.</p>
+  return <main className="page">
+    {error ? <ErrorNote>{error}</ErrorNote> : !saved ? <Loading cards={1} /> : <>
+      <header className="page-head" style={{ gap: 6 }}>
+        <p className="row" style={{ gap: 8, fontSize: 13, fontWeight: 600, color: "var(--green)" }}><CheckCircleIcon size={20} />Saved just now</p>
+        <h1 className="title" style={{ fontSize: 28 }}>Saved to Mynd</h1>
+      </header>
+      <section className="card">
+        {id && <VideoThumb id={id} title={saved.title ?? undefined} />}
+        <p><strong>{saved.title ?? "YouTube video"}</strong>{saved.channel ? ` · ${saved.channel}` : ""}</p>
+        <p className="small">It gets filed with your other thoughts.</p>
+      </section>
     </>}
-    <p><Link href="/">Back to Today</Link> · <Link href="/captures">Captures</Link></p>
+    <div className="actions">
+      <Link href="/" className="btn primary block">Done</Link>
+      <Link href="/captures" className="btn ghost block">See your captures</Link>
+    </div>
   </main>;
 }
 

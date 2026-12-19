@@ -1,16 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import TokenGate from "@/components/TokenGate";
 import AccountBar from "@/components/AccountBar";
 import PrepCalls from "@/components/PrepCalls";
-import { useVault, vaultFetch } from "@/components/vault-data";
-import { extractTodoTasks } from "@/lib/note-tasks";
+import { useCapture } from "@/components/CaptureSheet";
+import { MicIcon } from "@/components/icons";
+import { CardSkeleton, ErrorNote } from "@/components/ui";
+import { forgetVault, useVault, vaultFetch, type NoteJSON } from "@/components/vault-data";
+import { extractTodoTasks, toggleTaskLine } from "@/lib/note-tasks";
 import { dueOf } from "@/lib/today/due";
+import { WELCOMED } from "@/components/first-run";
 
-// B6: Today, the home screen. What is due, one thing from weeks ago, and what was filed since
-// yesterday. "Before your 2pm call" joins it with the calendar (B7).
+// B6/B10: Today, the home screen. What needs you (Quick Calls and meetings to name folded in), what's
+// due, one idea from weeks ago, and what was filed since yesterday. "Before your 2pm call" joins it
+// with the calendar (B7).
 type TodayJSON = {
   filed: { items: { captureId: string; capturedAt: string; text: string; noteId: string | null; noteTitle: string | null;
     folderName: string | null; waiting: boolean }[]; captures: number };
@@ -18,9 +24,8 @@ type TodayJSON = {
   meetingsToName: number;
 };
 
-const section: React.CSSProperties = { margin: "28px 0 8px", fontSize: 14, letterSpacing: ".04em", textTransform: "uppercase", color: "#666" };
-const card: React.CSSProperties = { display: "block", border: "1px solid #e3e3e3", borderRadius: 12, padding: "12px 14px",
-  color: "inherit", textDecoration: "none" };
+
+const SNOOZED = "mynd-idea-snoozed";
 
 function localDay(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -29,7 +34,8 @@ function localDay(date: Date) {
 function weeksAgo(value: string) {
   const days = Math.floor((Date.now() - new Date(value).getTime()) / 86_400_000);
   if (days >= 60) return `${Math.floor(days / 30)} months ago`;
-  return days >= 14 ? `${Math.floor(days / 7)} weeks ago` : `${days} days ago`;
+  if (days >= 14) return `${Math.floor(days / 7)} weeks ago`;
+  return days <= 1 ? "yesterday" : `${days} days ago`;
 }
 
 // Plain words for a short preview: no Markdown marks, no to-do boxes.
@@ -38,11 +44,26 @@ function plain(markdown: string) {
     .replace(/(\*\*|__|\*|_|\+\+|==(\{\w+\})?|`)/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " ").trim();
 }
 
+function plural(count: number, one: string, many = `${one}s`) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function stored(key: string) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+
 function Today() {
-  const { vault, error: vaultError } = useVault();
+  const router = useRouter();
+  const { open } = useCapture();
+  const { vault, error: vaultError, setVault, reload } = useVault();
   const [today, setToday] = useState<TodayJSON | null>(null);
+  const [name, setName] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [snoozed, setSnoozed] = useState<string | null>(null);
   const [now] = useState(() => new Date());
+  const saving = useRef(false);
 
   useEffect(() => {
     let live = true;
@@ -58,77 +79,152 @@ function Today() {
       }
     }
     void load();
+    vaultFetch("/api/me").then(async (response) => {
+      if (response.ok) {
+        const first = ((await response.json()).user?.name ?? "").trim().split(/\s+/)[0] ?? "";
+        if (live) setName(first);
+      }
+    }).catch(() => {});
     return () => { live = false; };
   }, [now]);
 
+  // Local storage only exists in the browser, so the snoozed idea is read after mount.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSnoozed(stored(SNOOZED));
+  }, []);
+
+  // A brand-new vault starts with the first run (calendar, spaces, a first capture).
+  useEffect(() => {
+    if (vault && today && vault.notes.length === 0 && today.filed.captures === 0 && !stored(WELCOMED)) router.replace("/welcome");
+  }, [vault, today, router]);
+
   const todos = vault?.notes.flatMap((note) => {
     const lines = note.body.split(/\r\n|\n|\r/);
-    return extractTodoTasks(note.body).map(({ line }) => ({ note, text: plain(lines[line - 1] ?? ""), due: dueOf(lines[line - 1] ?? "", now) }));
+    return extractTodoTasks(note.body).map(({ line }) => ({ note, line, text: plain(lines[line - 1] ?? ""), due: dueOf(lines[line - 1] ?? "", now) }));
   }) ?? [];
-  const due = todos.filter((todo) => todo.due && todo.due.offset <= 2)
-    .sort((a, b) => a.due!.offset - b.due!.offset).slice(0, 8);
+  const dueToday = todos.filter((todo) => todo.due && todo.due.offset <= 0).sort((a, b) => a.due!.offset - b.due!.offset);
+  const soon = todos.filter((todo) => todo.due && todo.due.offset > 0 && todo.due.offset <= 2).sort((a, b) => a.due!.offset - b.due!.offset);
+  const decisions = vault?.openQuickCalls ?? 0;
+  const toName = today?.meetingsToName ?? 0;
+  const needYou = decisions + toName + dueToday.length;
   const hour = now.getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const greeting = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${name ? `, ${name}` : ""}`;
+  const idea = today?.resurfaced && today.resurfaced.id !== snoozed ? today.resurfaced : null;
+  const filed = today?.filed;
+  const spaces = new Set(filed?.items.filter((item) => item.folderName).map((item) => item.folderName)).size;
+  const waiting = filed?.items.filter((item) => item.waiting).length ?? 0;
 
-  return <main style={{ maxWidth: 680, margin: "0 auto", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.5, color: "#222", overflowWrap: "anywhere" }}>
-    <style jsx>{`main :global(a) { color: #245bc4; }`}</style>
-    <p style={{ margin: "8px 0 0", color: "#666" }}>{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
-    <h1 style={{ margin: "0 0 8px" }}>{greeting}</h1>
-    {(error || vaultError) && <p role="alert">{error || vaultError}</p>}
+  async function tick(note: NoteJSON, line: number) {
+    if (saving.current) return;
+    saving.current = true;
+    const key = `${note.id}:${line}`;
+    setTicked((current) => new Set(current).add(key));
+    setMessage("");
+    try {
+      const response = await vaultFetch(`/api/note/${encodeURIComponent(note.id)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: toggleTaskLine(note.body, line), updatedAt: note.updatedAt }), signal: AbortSignal.timeout(15000),
+      });
+      if (response.status === 409) { await reload(); setMessage("That note changed somewhere else; refreshed."); return; }
+      if (!response.ok) throw new Error();
+      const result: { note: NoteJSON } = await response.json();
+      forgetVault();
+      setVault((current) => current && { ...current, notes: current.notes.map((entry) => entry.id === note.id ? result.note : entry) });
+    } catch {
+      setMessage("Couldn't tick that off. Try again.");
+    } finally {
+      setTicked((current) => { const next = new Set(current); next.delete(key); return next; });
+      saving.current = false;
+    }
+  }
 
-    <PrepCalls />
+  function snooze(id: string) {
+    setSnoozed(id);
+    try { window.localStorage.setItem(SNOOZED, id); } catch { /* it comes back on reload; no harm */ }
+  }
 
-    {today && today.meetingsToName > 0 && <Link href="/meetings" style={{ ...card, background: "#eaf1ff", borderColor: "#c9dafc", marginTop: 12 }}>
-      <strong>{today.meetingsToName === 1 ? "A meeting is" : `${today.meetingsToName} meetings are`} waiting for names</strong>
-      <span style={{ display: "block", fontSize: 14, color: "#444" }}>Who was it with, and what was it about? Then it files itself.</span>
-    </Link>}
+  function todoRow(todo: (typeof todos)[number], showLabel: boolean) {
+    const key = `${todo.note.id}:${todo.line}`;
+    const late = todo.due!.offset < 0;
+    return <label key={key} className={`check${ticked.has(key) ? " done" : ""}`}>
+      <input type="checkbox" checked={ticked.has(key)} disabled={ticked.has(key)} onChange={() => void tick(todo.note, todo.line)} />
+      <span style={{ flex: 1 }}>{todo.text}</span>
+      {(showLabel || late) && <span className={`due${late ? " late" : ""}`}>{todo.due!.label}</span>}
+    </label>;
+  }
 
-    {vault && <>
-      <h2 style={section}>Due soon</h2>
-      {due.length ? <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
-        {due.map((todo, index) => <li key={`${todo.note.id}-${index}`}>
-          <Link href={`/note/${todo.note.id}`} style={{ ...card, display: "flex", gap: 12, alignItems: "baseline" }}>
-            <span style={{ fontSize: 13, fontWeight: 600, minWidth: 76, color: todo.due!.offset < 0 ? "#b42318" : todo.due!.offset === 0 ? "#b45309" : "#555" }}>{todo.due!.label}</span>
-            <span style={{ flex: 1 }}>{todo.text}<span style={{ display: "block", fontSize: 13, color: "#888" }}>{todo.note.title}</span></span>
-          </Link>
-        </li>)}
-      </ul> : <p style={{ margin: 0, color: "#555" }}>Nothing with a day on it in the next two days.</p>}
-      {todos.length > 0 && <p style={{ margin: "8px 0 0" }}><Link href="/todo">All to-dos ({todos.length})</Link></p>}
-    </>}
+  const loading = !today || !vault;
+  const failed = error || vaultError;
+  return <main className="page wide">
+    <header className="page-head row">
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <p className="kicker">{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="title">{greeting}</h1>
+        {loading ? !failed && <span className="skeleton line" style={{ width: 260, marginTop: 6 }} aria-hidden="true" />
+          : <p className="lede">{needYou ? `${plural(needYou, "thing")} ${needYou === 1 ? "needs" : "need"} you today.` : "Nothing needs you today."} Everything else is filed.</p>}
+      </div>
+      <button type="button" className="talk-btn desktop-only" onClick={() => open()}>
+        <MicIcon size={18} /> Talk or type <kbd>Space</kbd></button>
+    </header>
+    <ErrorNote>{failed}</ErrorNote>
+    {message && <p role="status" className="notice">{message}</p>}
 
-    {today?.resurfaced && <>
-      <h2 style={section}>From a while ago</h2>
-      <Link href={`/note/${today.resurfaced.id}`} style={{ ...card, background: "#fbfaf6" }}>
-        <span style={{ fontSize: 13, color: "#777" }}>{today.resurfaced.folderName} · {weeksAgo(today.resurfaced.updatedAt)}</span>
-        <strong style={{ display: "block", fontSize: 19, margin: "2px 0 4px" }}>{today.resurfaced.title}</strong>
-        <span style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", color: "#444" }}>
-          {plain(today.resurfaced.excerpt)}</span>
-      </Link>
-    </>}
-
-    {today && <>
-      <h2 style={section}>Filed since yesterday</h2>
-      {today.filed.items.length ? <>
-        <p style={{ margin: "0 0 8px", color: "#555" }}>{today.filed.items.length} {today.filed.items.length === 1 ? "thing" : "things"} from {today.filed.captures} {today.filed.captures === 1 ? "capture" : "captures"}.</p>
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 6 }}>
-          {today.filed.items.map((item, index) => <li key={`${item.captureId}-${index}`}>
-            <Link href={`/captures/${item.captureId}`} style={{ ...card, padding: "8px 12px" }}>
-              <span style={{ display: "block" }}>{item.text}</span>
-              <span style={{ fontSize: 13, color: item.noteTitle ? "#287a35" : "#866000" }}>
-                {item.noteTitle ? `→ ${item.folderName} › ${item.noteTitle}` : item.waiting ? "Waiting for you in Quick Calls" : "Not filed"}</span>
-            </Link>
-          </li>)}
-        </ul>
-      </> : <p style={{ margin: 0, color: "#555" }}>{today.filed.captures
-        ? `${today.filed.captures} ${today.filed.captures === 1 ? "capture" : "captures"} filed.`
-        : <>Nothing new since yesterday. <Link href="/capture">Say something</Link>.</>}</p>}
-    </>}
-
-    {vault && vault.openQuickCalls > 0 && <p style={{ marginTop: 24 }}>
-      <Link href="/quick-calls">{vault.openQuickCalls} {vault.openQuickCalls === 1 ? "item needs" : "items need"} a decision</Link></p>}
-    <p style={{ marginTop: 24 }}><Link href="/calendar">Book something in your calendar →</Link></p>
-    {!today && !error && <p role="status">Loading…</p>}
-    <AccountBar />
+    {loading ? !failed && <div className="today-cols" role="status" aria-label="Loading">
+      <div className="col"><CardSkeleton lines={4} /><CardSkeleton lines={2} /></div>
+      <div className="col"><CardSkeleton lines={3} /></div>
+      <div className="col"><CardSkeleton lines={3} tall /></div>
+    </div> : <div className="today-cols">
+      <div className="col">
+        <PrepCalls className="o1" onRecord={() => open("meeting")} />
+        {filed && <section className="card o5">
+          <p className="eyebrow green">Filed since yesterday</p>
+          {filed.captures ? <p>{plural(filed.captures, "capture")}{filed.items.length ? ` became ${plural(filed.items.length, "item")}${spaces ? ` in ${plural(spaces, "space")}` : ""}` : " filed"}.
+            {waiting ? ` ${waiting} ${waiting === 1 ? "waits" : "wait"} for you to decide.` : " Every word is kept."}</p>
+            : <p>Nothing new since yesterday.</p>}
+          {filed.captures ? <Link href="/captures" className="text-link">See where each went</Link>
+            : <button type="button" className="link-btn text-link" style={{ alignSelf: "flex-start" }} onClick={() => open()}>Say something</button>}
+        </section>}
+      </div>
+      <div className="col">
+        {(decisions > 0 || toName > 0) && <section className="card amber o2">
+          <p className="eyebrow">{plural(decisions + toName, "thing")} {decisions + toName === 1 ? "needs" : "need"} you</p>
+          {decisions > 0 && <Link href="/quick-calls" className="spread" style={{ color: "inherit", textDecoration: "none" }}>
+            <span>{decisions === 1 ? "1 thing Mynd wasn't sure where to put" : `${decisions} things Mynd wasn't sure where to put`}</span>
+            <span className="text-link" style={{ color: "var(--amber-ink)" }}>Decide</span></Link>}
+          {toName > 0 && <Link href="/meetings" className="spread" style={{ color: "inherit", textDecoration: "none" }}>
+            <span>{toName === 1 ? "A meeting is waiting for names" : `${toName} meetings are waiting for names`}</span>
+            <span className="text-link" style={{ color: "var(--amber-ink)" }}>Name</span></Link>}
+        </section>}
+        <section className="card o3">
+          <p className="eyebrow">To do today</p>
+          {dueToday.length === 0 && <p className="muted" style={{ fontSize: 15 }}>Nothing due today.</p>}
+          {dueToday.slice(0, 8).map((todo) => todoRow(todo, false))}
+          {soon.length > 0 && <>
+            <p className="eyebrow" style={{ marginTop: 6 }}>Coming up</p>
+            {soon.slice(0, 5).map((todo) => todoRow(todo, true))}
+          </>}
+          {todos.length > 0 && <Link href="/todo" className="text-link">All to-dos ({todos.length})</Link>}
+        </section>
+      </div>
+      <div className="col">
+        {idea && <section className="card violet o4">
+          <p className="eyebrow">An idea from {weeksAgo(idea.updatedAt)}</p>
+          <p style={{ fontSize: 15, lineHeight: 1.45 }}><strong>{idea.title}</strong></p>
+          <p style={{ fontSize: 15, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            {plain(idea.excerpt)}</p>
+          <p className="tiny" style={{ color: "var(--violet-ink)" }}>In {idea.folderName}</p>
+          <div className="row">
+            <Link href={`/note/${idea.id}`} className="btn soft">Open the note</Link>
+            <button type="button" className="btn ghost" style={{ color: "#4a31a8" }} onClick={() => snooze(idea.id)}>Not now</button>
+          </div>
+        </section>}
+        <Link href="/calendar" className="card o6" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <span>Book something in your calendar</span><span className="text-link" aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </div>}
+    <div className="phone-only"><AccountBar /></div>
   </main>;
 }
 

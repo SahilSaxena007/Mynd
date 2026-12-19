@@ -40,7 +40,8 @@
     "meetings:check": "tsx scripts/meetings-check.ts",
     "calendar:check": "tsx scripts/calendar-check.ts",
     "share:check": "tsx scripts/share-check.tsx",
-    "app-sign-in:check": "tsx scripts/app-sign-in-check.ts"
+    "app-sign-in:check": "tsx scripts/app-sign-in-check.ts",
+    "spaces:check": "tsx scripts/spaces-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.126.0",

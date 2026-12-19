@@ -3,7 +3,7 @@
 The 30-second version. Rewritten at the end of each session. `DECISIONS.md` is the full
 history (140+ dated entries); this page is just the picture.
 
-**Last updated:** 2026-12-17 (B1 on staging). Earlier: 2026-12-16. **Re-planned for a beta (P1–P12).** The GTM10 freeze is lifted: the watched
+**Last updated:** 2026-12-19 (B10 UI rebuild on staging). Earlier: 2026-12-16. **Re-planned for a beta (P1–P12).** The GTM10 freeze is lifted: the watched
 tester never happened, and the goal is now 100–300 beta users on Android and laptop. The plan is
 `docs/beta-spec.md`; what waits is `docs/future-ideas.md`. Standing judgement from daily use is unchanged:
 **Ask is good but hard to read; organisation is the weak half; the UI needs the redesign.**
@@ -112,6 +112,23 @@ merges to `main` until Sahil's final walk-through.
   (or set the same pre-deploy command there). Until then a sign-up on production's `/join` fails.
   Staging is done: its Railway pre-deploy command runs `npm run db:migrate` on every deploy, and on
   2026-12-17 a sign-up on staging's `/join` returned 200 and showed the thank-you state.
+- **B10, phone (inside the Android app):** the web tabs (Today · Spaces · mic · Captures · Ask) show
+  at the bottom of the vault; the centre mic opens the app's own recorder, not the web one; the
+  first-run steps (calendar → spaces → first talk) read well on the phone. Check the B2 app doesn't
+  draw a second tab bar over the web one.
+- **B10, laptop:** hold Space (or click "Talk or type") on Today, allow the mic, talk, add a typed note,
+  Done. Web recordings are written up by the transcription service, so staging needs its transcription
+  key set (a 429 "can't write up recordings right now" means it isn't); the recording stays on screen.
+
+**B10 (the UI rebuild) is on staging, 2026-12-19.** One web app built to the mock-ups (Look A, logo E):
+phone under 768px gets Today · Spaces · Hold to talk · Captures · Ask tabs; laptop gets the sidebar
+from the desktop board (Today, Captures, Ask, Spaces with colours and counts, next call). Capture is a
+sheet over any screen (Space on the laptop), recording in the browser or handing to the app's recorder
+inside the Android app. Receipt, meeting, note, Ask and first run (`/welcome`: calendar → spaces →
+first talk) follow the boards; spaces can be renamed and recoloured (`PATCH /api/folders/{id}`).
+Side-by-side shots against the boards: `docs/b10/compare-*.png`. Checked: every offline and database
+check, spaces 4/4, a typed capture end to end and a (fake-mic) recording in a browser against a local
+server.
 
 **B1 (accounts) is on staging, 2026-12-17.** Sign in with Google, hashed 90-day sessions, sign-out, and
 every vault query scoped to its owner (fail-closed; `owner-scope:check` in CI). New accounts get seven

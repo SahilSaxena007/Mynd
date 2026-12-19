@@ -29,6 +29,7 @@ jobs:
       - run: npm run share:check
       - run: npm run transcribe:check
       - run: npm run app-sign-in:check
+      - run: npm run spaces:check
       - run: node --import tsx --test lib/model/model.test.ts
   # B1: the checks that need a real database, against a throwaway Postgres that exists only for this
   # job. Never a Railway database.
@@ -65,3 +66,4 @@ jobs:
       - run: npx tsx scripts/meetings-check.ts --database
       - run: npx tsx scripts/calendar-check.ts --database
       - run: npx tsx scripts/share-check.tsx --database
+      - run: npx tsx scripts/spaces-check.ts --database

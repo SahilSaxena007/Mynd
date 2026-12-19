@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import TokenGate from "@/components/TokenGate";
 import QuickCallCard from "@/components/QuickCallCard";
+import { ChevronLeftIcon } from "@/components/icons";
+import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { vaultFetch, type VaultJSON } from "@/components/vault-data";
 import type { QuickCallView, Rule } from "@/lib/db/types";
 
@@ -79,14 +81,14 @@ function QuickCalls() {
     finally { switching.current = false; setTurningOff(null); }
   }
 
-  return <main>
-    <Link href="/vault">← Vault</Link>
-    <h1>Quick Calls</h1>
-    {error && <p role="alert">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
-    {!queue ? <p role="status">Loading…</p> : <>
-      <p>{rows.filter((row) => !row.filed).length} need a decision</p>
-      {!rows.length && <p>All caught up.</p>}
+  const open = rows.filter((row) => !row.filed).length;
+  return <main className="page">
+    <Link href="/" className="back phone-only"><ChevronLeftIcon size={18} />Today</Link>
+    <PageHead title="Waiting for you" lede={queue ? open ? `${open} ${open === 1 ? "thing" : "things"} Mynd wasn't sure where to put. Your words are safe either way.`
+      : "All caught up." : undefined} />
+    <ErrorNote>{error}</ErrorNote>
+    {notice && <p role="status" className="notice">{notice}</p>}
+    {!queue ? !error && <Loading cards={2} head={false} /> : <>
       {rows.map((row) => <QuickCallCard key={row.call.id} call={row.call} filed={row.filed}
         folders={queue.folders} notes={queue.notes}
         onFiled={(filed) => {
@@ -95,14 +97,14 @@ function QuickCalls() {
         }}
         onDone={() => setRows((current) => current.filter((entry) => entry.call.id !== row.call.id))}
         onConflict={conflict} onRule={(rule) => setRules((current) => [...current, rule])} />)}
-      <h2>Rules you&apos;ve taught it</h2>
-      {!rules.length && <p>No active rules yet.</p>}
-      {rules.map((rule) => <div key={rule.id} style={{ marginBlock: 16 }}>
-        <p style={{ whiteSpace: "pre-wrap" }}>{rule.instruction}</p>
-        <button disabled={turningOff !== null} onClick={() => void turnOff(rule.id)}>
-          {turningOff === rule.id ? "Turning off…" : "Turn off"}
-        </button>
-      </div>)}
+      <p className="eyebrow" style={{ padding: "12px 8px 0" }}>Rules you&apos;ve taught it</p>
+      {!rules.length ? <p className="card empty">No rules yet. After you file something, Mynd offers one.</p>
+        : <section className="card list">{rules.map((rule) => <div key={rule.id} className="list-row split">
+          <p style={{ whiteSpace: "pre-wrap", fontSize: 15 }}>{rule.instruction}</p>
+          <button className="btn small" disabled={turningOff !== null} onClick={() => void turnOff(rule.id)}>
+            {turningOff === rule.id ? "Turning off…" : "Turn off"}
+          </button>
+        </div>)}</section>}
     </>}
   </main>;
 }

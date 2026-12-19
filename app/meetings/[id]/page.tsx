@@ -7,12 +7,10 @@ import TokenGate from "@/components/TokenGate";
 import { useVault, vaultFetch } from "@/components/vault-data";
 import { turns, type Speakers } from "@/lib/meetings/transcript";
 import type { Meeting } from "@/lib/db/meetings";
+import { ChevronLeftIcon } from "@/components/icons";
+import { ErrorNote, Loading, PageHead } from "@/components/ui";
 
 type MeetingJSON = Omit<Meeting, "capturedAt"> & { capturedAt: string };
-
-const chip = (active: boolean): React.CSSProperties => ({ minHeight: 40, padding: "6px 12px", borderRadius: 20, font: "inherit",
-  fontSize: 15, cursor: "pointer", border: `1px solid ${active ? "#245bc4" : "#ccc"}`, background: active ? "#eaf1ff" : "#fff", color: "#222" });
-const button: React.CSSProperties = { minHeight: 48, padding: "0 18px", font: "inherit", borderRadius: 10, cursor: "pointer" };
 
 async function fetchMeeting(id: string): Promise<{ meeting: MeetingJSON; speakerNumbers: number[]; calendarNames?: string[] }> {
   const response = await vaultFetch(`/api/meetings/${id}`);
@@ -44,25 +42,24 @@ function Naming({ meeting, numbers, calendarNames, onSaved }: {
     } finally { setBusy(false); }
   }
 
-  return <section>
-    <h2 style={{ fontSize: 20 }}>Who was it with, and what was it about?</h2>
-    <label style={{ display: "block", fontSize: 15, color: "#555" }}>What it was about
-      <input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} placeholder="Deck review with Dan"
-        style={{ display: "block", width: "100%", boxSizing: "border-box", minHeight: 44, font: "inherit", padding: "6px 10px", marginTop: 4 }} />
+  return <section className="card">
+    <h2 className="card-title" style={{ fontSize: 18 }}>Who was it with, and what was it about?</h2>
+    <label className="field">What it was about
+      <input className="input" value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} placeholder="Deck review with Dan" />
     </label>
-    {numbers.map((number) => <fieldset key={number} style={{ border: "1px solid #eee", borderRadius: 12, margin: "12px 0", padding: "8px 12px" }}>
-      <legend style={{ fontSize: 15, color: "#555" }}>Speaker {number}</legend>
-      <p style={{ margin: "0 0 8px", color: "#666", fontSize: 14 }}>“{firstWords(number)}…”</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
-        {suggestions.map((name) => <button key={name} type="button" style={chip(names[String(number)] === name)}
+    {numbers.map((number) => <fieldset key={number} style={{ border: "1px solid var(--line-soft)", borderRadius: 12, margin: 0, padding: "10px 12px",
+      display: "flex", flexDirection: "column", gap: 8 }}>
+      <legend className="eyebrow" style={{ padding: "0 4px" }}>Speaker {number}</legend>
+      <p className="small">“{firstWords(number)}…”</p>
+      <div className="chips">
+        {suggestions.map((name) => <button key={name} type="button" className="chip" aria-pressed={names[String(number)] === name}
           onClick={() => setNames({ ...names, [String(number)]: names[String(number)] === name ? "" : name })}>{name}</button>)}
       </div>
-      <input aria-label={`Name for speaker ${number}`} value={names[String(number)] ?? ""} maxLength={60} placeholder="Or type a name"
-        onChange={(event) => setNames({ ...names, [String(number)]: event.target.value })}
-        style={{ width: "100%", boxSizing: "border-box", minHeight: 40, font: "inherit", padding: "4px 10px" }} />
+      <input className="input" aria-label={`Name for speaker ${number}`} value={names[String(number)] ?? ""} maxLength={60} placeholder="Or type a name"
+        onChange={(event) => setNames({ ...names, [String(number)]: event.target.value })} />
     </fieldset>)}
-    {error && <p role="alert">{error}</p>}
-    <button type="button" style={button} disabled={busy || !title.trim()} onClick={() => void save()}>
+    <ErrorNote>{error}</ErrorNote>
+    <button type="button" className="btn primary" disabled={busy || !title.trim()} onClick={() => void save()}>
       {busy ? "Saving…" : "Save and write the summary"}</button>
   </section>;
 }
@@ -74,6 +71,7 @@ function MeetingView() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [renaming, setRenaming] = useState(false);
+  const [view, setView] = useState<"summary" | "transcript" | "recording" | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -100,42 +98,59 @@ function MeetingView() {
     setData(await fetchMeeting(id));
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!data) return <p role="status">Loading…</p>;
+  if (error) return <main className="page"><ErrorNote>{error}</ErrorNote></main>;
+  if (!data) return <main className="page"><Loading cards={2} /></main>;
   const { meeting, speakerNumbers, calendarNames = [] } = data;
   const naming = !meeting.filed && (!meeting.named || renaming);
-  return <main style={{ maxWidth: 680, margin: "0 auto", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.55, overflowWrap: "anywhere" }}>
-    <p><Link href="/meetings">← Meetings</Link></p>
-    <time dateTime={meeting.capturedAt} style={{ color: "#666" }}>{new Date(meeting.capturedAt).toLocaleString()}</time>
-    <h1 style={{ margin: "4px 0 12px", lineHeight: 1.25 }}>{meeting.title || "Meeting"}</h1>
+  const tab = view ?? (meeting.summary ? "summary" : "transcript");
+  // "Me" is how you name yourself; the screen says "You", as the boards do.
+  const shown = (label: string) => (/^me$/i.test(label) ? "You" : label);
+  const people = speakerNumbers.map((number) => shown(meeting.speakers[String(number)] || `Speaker ${number}`));
+  const date = new Date(meeting.capturedAt).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const meName = (label: string) => /^(me|you)$/i.test(label);
+  return <main className="page">
+    <Link href="/meetings" className="back phone-only"><ChevronLeftIcon size={18} />Meetings</Link>
+    <PageHead small kicker={`${date} · ${speakerNumbers.length} ${speakerNumbers.length === 1 ? "speaker" : "speakers"}`} title={meeting.title || "Meeting"}
+      lede={!naming && speakerNumbers.length ? <>With {people.join(", ")}{!meeting.filed && <> · <button type="button" className="link-btn"
+        onClick={() => setRenaming(true)}>Change</button></>}</> : undefined} />
     {naming ? <Naming meeting={meeting} numbers={speakerNumbers} calendarNames={calendarNames} onSaved={async () => { setRenaming(false); await summarize(); }} /> : <>
-      <p style={{ color: "#555", margin: 0 }}>With {speakerNumbers.length
-        ? speakerNumbers.map((number) => meeting.speakers[String(number)] || `Speaker ${number}`).join(", ") : "no one recorded"}
-        {!meeting.filed && <> · <button type="button" onClick={() => setRenaming(true)} style={{ background: "none", border: 0, padding: 0,
-          color: "#245bc4", textDecoration: "underline", font: "inherit", cursor: "pointer" }}>Change</button></>}</p>
-      {meeting.summary ? <>
-        <h2 style={{ fontSize: 18, marginBottom: 4 }}>Summary</h2>
-        <p style={{ marginTop: 0 }}>{meeting.summary}</p>
-        {meeting.decisions.length > 0 && <><h2 style={{ fontSize: 18, marginBottom: 4 }}>Decisions</h2>
-          <ul>{meeting.decisions.map((point, index) => <li key={index} title={`“${point.quote}”`}>{point.text}</li>)}</ul></>}
-        {meeting.todos.length > 0 && <><h2 style={{ fontSize: 18, marginBottom: 4 }}>To-dos</h2>
-          <ul>{meeting.todos.map((point, index) => <li key={index} title={`“${point.quote}”`}>{point.text}{point.who ? ` (${point.who})` : ""}</li>)}</ul></>}
-        {meeting.filed ? (meeting.noteId ? <p><Link href={`/note/${meeting.noteId}`}>Filed: open the note →</Link></p> : <p>Filed.</p>)
-          : vault && <section>
-            <h2 style={{ fontSize: 18, marginBottom: 6 }}>File it into</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {vault.folders.map((folder) => <button key={folder.id} type="button" style={chip(false)} onClick={() => void file(folder.id)}>{folder.name}</button>)}
-            </div>
-          </section>}
-      </> : !meeting.filed && <p><button type="button" style={button} onClick={() => void summarize()}>Write the summary</button></p>}
+      <div className="segmented" role="tablist" aria-label="Meeting views">
+        {(["summary", "transcript", "recording"] as const).map((value) => <button key={value} type="button" role="tab" className="segment"
+          aria-selected={tab === value} onClick={() => setView(value)}>{value[0].toUpperCase() + value.slice(1)}</button>)}
+      </div>
+      {tab === "summary" && (meeting.summary ? <section className="card" role="tabpanel">
+        <p style={{ fontSize: 15, lineHeight: 1.55 }}>{meeting.summary}</p>
+      </section> : <section className="card" role="tabpanel">
+        <p className="muted">No summary yet.</p>
+        {!meeting.filed && <button type="button" className="btn primary" onClick={() => void summarize()}>Write the summary</button>}
+      </section>)}
+      {tab === "transcript" && <section className="card" role="tabpanel">
+        {turns(meeting.body, meeting.speakers).map((turn, index) => <div key={index} className="turn">
+          {turn.label && <p className={`who${turn.typed ? " typed" : meName(turn.label) ? "" : " other"}`}>{shown(turn.label)}</p>}
+          <p>{turn.text}</p>
+        </div>)}
+      </section>}
+      {tab === "recording" && <section className="card" role="tabpanel">
+        <p className="card-title">The recording stays on your phone</p>
+        <p className="small">Mynd keeps the words and who said them. Playing the audio back here comes later.</p>
+      </section>}
+      {meeting.summary && (meeting.decisions.length > 0 || meeting.todos.length > 0 || meeting.filed) && <section className="stack" style={{ gap: 8, padding: "0 4px" }}>
+        <p className="eyebrow">{meeting.filed ? "Filed from this call" : "From this call"}</p>
+        {meeting.todos.map((point, index) => <div key={`t${index}`} className="filed-row" title={`“${point.quote}”`}>
+          <span>To do</span><span style={{ color: "var(--ink-2)" }}>{point.text}{point.who && !/^me$/i.test(point.who) ? ` (${point.who})` : ""}</span></div>)}
+        {meeting.decisions.map((point, index) => <div key={`d${index}`} className="filed-row" title={`“${point.quote}”`}>
+          <span>Decided</span><span style={{ color: "var(--ink-2)" }}>{point.text}</span></div>)}
+        {meeting.filed && (meeting.noteId ? <div className="filed-row"><span>Note</span><Link href={`/note/${meeting.noteId}`}>Open the note</Link></div>
+          : <p className="small">Filed.</p>)}
+      </section>}
+      {meeting.summary && !meeting.filed && vault && <section className="card">
+        <p className="eyebrow">File it into</p>
+        <div className="chips">
+          {vault.folders.map((folder) => <button key={folder.id} type="button" className="chip" onClick={() => void file(folder.id)}>{folder.name}</button>)}
+        </div>
+      </section>}
     </>}
-    {status && <p role="status">{status}</p>}
-    <details style={{ marginTop: 24 }} open={naming}>
-      <summary>Transcript</summary>
-      {turns(meeting.body, meeting.speakers).map((turn, index) => <p key={index} style={{ margin: "8px 0" }}>
-        {turn.label && <strong style={{ color: turn.typed ? "#866000" : "#333" }}>{turn.label}: </strong>}{turn.text}</p>)}
-      <p style={{ fontSize: 14, color: "#777" }}>The recording itself stays on your phone for now.</p>
-    </details>
+    {status && <p role="status" className="notice">{status}</p>}
   </main>;
 }
 

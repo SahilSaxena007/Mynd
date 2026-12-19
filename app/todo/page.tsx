@@ -4,6 +4,9 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import TokenGate from "@/components/TokenGate";
 import NoteBody from "@/components/NoteBody";
+import { ChevronLeftIcon } from "@/components/icons";
+import { folderColor } from "@/components/folder-colors";
+import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { useVault, vaultFetch, type NoteJSON } from "@/components/vault-data";
 import { extractTodoTasks, toggleTaskLine } from "@/lib/note-tasks";
 
@@ -43,19 +46,21 @@ function Todo() {
     .map((note) => ({ folder, note, tasks: extractTodoTasks(note.body) }))
     .filter(({ tasks }) => tasks.length)) ?? [];
 
-  return <main style={{ maxWidth: 680, margin: "0 auto" }}>
-    <Link href="/vault">← Vault</Link>
-    <h1>To do</h1>
-    {error && <p role="alert">{error}</p>}
-    {message && <p role="status">{message}</p>}
-    {saving && <p role="status">Saving…</p>}
-    {!vault ? !error && <p role="status">Loading…</p> : groups.length === 0 ? <p>No tasks to do.</p> :
-      groups.map(({ folder, note, tasks }) => <section key={note.id}>
-        <h2><Link href={`/note/${encodeURIComponent(note.id)}`}>{note.title}</Link></h2>
-        <p>{folder.name}</p>
-        {tasks.map(({ line }) => <NoteBody key={line} body={note.body} taskLine={line}
-          disabled={saving} onToggle={(sourceLine) => void tick(note, sourceLine)} />)}
-      </section>)}
+  const total = groups.reduce((count, group) => count + group.tasks.length, 0);
+  return <main className="page">
+    <Link href="/vault" className="back phone-only"><ChevronLeftIcon size={18} />Spaces</Link>
+    <PageHead title="To do" lede={vault ? total ? `${total} open, from ${groups.length} ${groups.length === 1 ? "note" : "notes"}.` : "Nothing to do." : undefined} />
+    <ErrorNote>{error}</ErrorNote>
+    {message && <p role="status" className="notice">{message}</p>}
+    {saving && <p role="status" className="small">Saving…</p>}
+    {!vault ? !error && <Loading cards={2} head={false} /> : groups.map(({ folder, note, tasks }) => <section key={note.id} className="card">
+      <div className="spread">
+        <Link href={`/note/${encodeURIComponent(note.id)}`} className="card-title" style={{ color: "inherit" }}>{note.title}</Link>
+        <span className="row small" style={{ flexWrap: "nowrap", gap: 6 }}><span className="swatch" style={{ background: folderColor(folder) }} />{folder.name}</span>
+      </div>
+      {tasks.map(({ line }) => <NoteBody key={line} body={note.body} taskLine={line}
+        disabled={saving} onToggle={(sourceLine) => void tick(note, sourceLine)} />)}
+    </section>)}
   </main>;
 }
 

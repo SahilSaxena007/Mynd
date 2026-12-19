@@ -4,9 +4,11 @@ import Link from "next/link";
 import TokenGate from "@/components/TokenGate";
 import AccountBar from "@/components/AccountBar";
 import { useVault } from "@/components/vault-data";
-import { folderColor } from "@/components/folder-colors";
+import { folderColor, noteCounts, orderSpaces, spaceBlurb } from "@/components/folder-colors";
+import { ErrorNote, Loading, PageHead } from "@/components/ui";
 import { extractTodoTasks } from "@/lib/note-tasks";
 
+// B10: Spaces (the folders, renamed), each with its colour and how many notes it holds.
 function relativeTime(value: string): string {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
   for (const [size, unit] of [[86400, "day"], [3600, "hour"], [60, "minute"]] as const) {
@@ -18,34 +20,42 @@ function relativeTime(value: string): string {
   return "just now";
 }
 
-function Vault() {
+function Spaces() {
   const { vault, error } = useVault();
-  const todoCount = vault?.notes.reduce((count, note) => count + extractTodoTasks(note.body).length, 0) ?? 0;
-  return <main style={{ maxWidth: 680, margin: "0 auto", fontFamily: "system-ui, sans-serif", fontSize: 17, lineHeight: 1.6, background: "white", color: "#222", overflowWrap: "anywhere" }}>
-    <style jsx>{`main :global(a) { color: #245bc4; }`}</style>
-    <h1>Vault</h1>
-    {error ? <p role="alert">{error}</p> : !vault ? <p role="status">Loading…</p> : <>
-      {vault.lastRun ? <p role={vault.lastRun.status === "failed" ? "alert" : undefined}>
-        {vault.lastRun.status === "failed"
-          ? "Organising didn't finish \u2014 your thoughts are safe and will be filed next run."
-          : <>Last organised <time dateTime={vault.lastRun.finishedAt}>{relativeTime(vault.lastRun.finishedAt)}</time></>}
-      </p> : <p>Not organised yet.</p>}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(140px, 100%), 1fr))", gap: 16 }}>
-        {vault.folders.map((folder) => {
-          const count = vault.notes.filter((note) => note.folderId === folder.id).length;
-          return <Link key={folder.id} href={`/folder/${encodeURIComponent(folder.slug)}`}
-            style={{ border: "1px solid #ccc", borderTop: `12px solid ${folderColor(folder)}`, color: "inherit", textDecoration: "none", padding: 20, borderRadius: 8 }}>
-            <h2>{folder.name}</h2><span>{count} {count === 1 ? "note" : "notes"}</span>
-          </Link>;
-        })}
-      </div>
-      <p><Link href="/quick-calls">{vault.openQuickCalls} {vault.openQuickCalls === 1 ? "item needs" : "items need"} a decision</Link>
-        {todoCount > 0 && <> · <Link href="/todo">To do ({todoCount})</Link></>} · <Link href="/meetings">Meetings</Link></p>
-    </>}
+  if (error) return <main className="page"><ErrorNote>{error}</ErrorNote></main>;
+  if (!vault) return <main className="page"><Loading cards={2} /></main>;
+  const counts = noteCounts(vault.notes);
+  const todoCount = vault.notes.reduce((count, note) => count + extractTodoTasks(note.body).length, 0);
+  const run = vault.lastRun;
+  return <main className="page">
+    <PageHead title="Spaces" kicker={run ? run.status === "failed"
+      ? "Organising didn't finish. Your thoughts are safe and will be filed next run."
+      : <>Last organised <time dateTime={run.finishedAt}>{relativeTime(run.finishedAt)}</time></> : "Not organised yet"}
+      lede={`${vault.notes.length} ${vault.notes.length === 1 ? "note" : "notes"} in ${vault.folders.length} spaces.`} />
+    <section className="card list" aria-label="Your spaces">
+      {orderSpaces(vault.folders, counts).map((folder) => {
+        const count = counts.get(folder.id) ?? 0;
+        return <Link key={folder.id} href={`/folder/${encodeURIComponent(folder.slug)}`} className="list-row split">
+          <span className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start", gap: 12, minWidth: 0 }}>
+            <span className="swatch" style={{ background: folderColor(folder), marginTop: 6 }} />
+            <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span className="list-title">{folder.name}</span>
+              {spaceBlurb(folder.description) && <span className="small">{spaceBlurb(folder.description)}</span>}
+            </span>
+          </span>
+          <span className="strong" style={{ fontSize: 14, color: "var(--ink-3)" }}>{count}</span>
+        </Link>;
+      })}
+    </section>
+    <section className="card list">
+      <Link href="/todo" className="list-row split"><span className="list-title">To do</span><span className="count">{todoCount}</span></Link>
+      <Link href="/quick-calls" className="list-row split"><span className="list-title">Waiting for a decision</span>
+        <span className="count">{vault.openQuickCalls}</span></Link>
+    </section>
     <AccountBar />
   </main>;
 }
 
 export default function VaultPage() {
-  return <TokenGate><Vault /></TokenGate>;
+  return <TokenGate><Spaces /></TokenGate>;
 }

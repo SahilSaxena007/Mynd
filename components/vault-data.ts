@@ -19,29 +19,35 @@ export async function vaultFetch(url: string, options: RequestInit = {}) {
   return response;
 }
 
+// The sidebar and the screen both want the vault: one request serves everyone asking at once.
+let shared: { at: number; promise: Promise<VaultJSON> } | null = null;
+
+function loadVault(fresh = false): Promise<VaultJSON> {
+  if (!fresh && shared && Date.now() - shared.at < 3000) return shared.promise;
+  const promise = vaultFetch("/api/vault", { signal: AbortSignal.timeout(15000) }).then(async (response) => {
+    if (!response.ok) throw new Error("Could not load the vault.");
+    return response.json() as Promise<VaultJSON>;
+  });
+  shared = { at: Date.now(), promise };
+  promise.catch(() => { if (shared?.promise === promise) shared = null; });
+  return promise;
+}
+
+export function forgetVault() { shared = null; }
+
 export function useVault() {
   const [vault, setVault] = useState<VaultJSON | null>(null);
   const [error, setError] = useState("");
   const reload = useCallback(async () => {
-    const response = await vaultFetch("/api/vault", { signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error("Could not load the vault.");
-    setVault(await response.json());
+    const next = await loadVault(true);
+    setVault(next);
     setError("");
   }, []);
   useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      try {
-        const response = await vaultFetch("/api/vault", { signal: controller.signal });
-        if (!response.ok) throw new Error();
-        const result: VaultJSON = await response.json();
-        if (!controller.signal.aborted) setVault(result);
-      } catch {
-        if (!controller.signal.aborted) setError("Could not load the vault. Reload to try again.");
-      }
-    }
-    void load();
-    return () => controller.abort();
+    let live = true;
+    loadVault().then((result) => { if (live) setVault(result); },
+      () => { if (live) setError("Could not load the vault. Reload to try again."); });
+    return () => { live = false; };
   }, []);
   return { vault, error, reload, setVault };
 }

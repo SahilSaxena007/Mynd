@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { vaultFetch } from "@/components/vault-data";
+import { CalendarIcon } from "./icons";
 
 // B7: "Before your 2:30 call with Priya", on Today from half an hour before, with the notes that name
 // the people or the subject. Checked once a minute while Today is open; silent with no calendar.
 type Call = { id: string; title: string; start: string; people: string[]; notes: { id: string; title: string }[] };
-
-const card: React.CSSProperties = { border: "1px solid #c9dafc", background: "#eaf1ff", borderRadius: 12, padding: "12px 14px", marginTop: 12 };
 
 export function callLine(call: Call): string {
   const time = new Date(call.start).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
@@ -16,7 +15,7 @@ export function callLine(call: Call): string {
   return `Before your ${time} ${call.people.length ? "call" : "event"}${people}`;
 }
 
-export default function PrepCalls() {
+export default function PrepCalls({ className = "", onRecord }: { className?: string; onRecord?: () => void }) {
   const [calls, setCalls] = useState<Call[]>([]);
   useEffect(() => {
     let live = true;
@@ -32,11 +31,18 @@ export default function PrepCalls() {
     const timer = setInterval(() => void check(), 60_000);
     return () => { live = false; clearInterval(timer); };
   }, []);
-  return <>{calls.map((call) => <section key={call.id} style={card}>
-    <strong style={{ display: "block" }}>{callLine(call)}</strong>
-    <span style={{ display: "block", fontSize: 14, color: "#444" }}>{call.title}</span>
-    {call.notes.length ? <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-      {call.notes.map((note) => <li key={note.id}><Link href={`/note/${note.id}`}>{note.title}</Link></li>)}
-    </ul> : <span style={{ display: "block", fontSize: 14, color: "#555", marginTop: 4 }}>Nothing in your vault about it yet.</span>}
+  return <>{calls.map((call) => <section key={call.id} className={`card ${className}`}>
+    <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+      <CalendarIcon size={18} stroke="var(--violet)" />
+      <p className="eyebrow violet">{callLine(call)}</p>
+    </div>
+    <p className="card-title">{call.title}</p>
+    {call.notes.length ? <>
+      <ul className="bullets">
+        {call.notes.map((note) => <li key={note.id}><Link href={`/note/${note.id}`} style={{ color: "inherit" }}>{note.title}</Link></li>)}
+      </ul>
+      <p className="tiny">From {call.notes.length === 1 ? "1 note" : `${call.notes.length} notes`} that mention it</p>
+    </> : <p className="small">Nothing in your spaces about it yet.</p>}
+    {onRecord && <button type="button" className="link-btn text-link" style={{ alignSelf: "flex-start" }} onClick={onRecord}>Record this call</button>}
   </section>)}</>;
 }

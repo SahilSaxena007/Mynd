@@ -72,42 +72,47 @@ export default function QuickCallCard({ call, folders, notes, filed, onFiled, on
     const area = folders.find((entry) => entry.id === (target?.folderId ?? ("folderId" in resolution ? resolution.folderId : "")));
     return `${area?.name} · ${target?.title ?? ("newNoteTitle" in resolution ? resolution.newNoteTitle : "")}`;
   }
-  return <article style={{ border: "1px solid #ccc", borderRadius: 8, padding: 16, marginBlock: 16 }}>
+  return <article className="card">
     {filed ? <>
-      <p>Filed to {filed} ✓</p>
-      <label htmlFor={`rule-${call.id}`}>Rule for next time (edit, or clear to skip):</label>
-      <textarea id={`rule-${call.id}`} value={instruction} disabled={busy}
-        onChange={(event) => setInstruction(event.target.value)} rows={3} style={{ display: "block", width: "100%", boxSizing: "border-box" }} />
-      <button disabled={busy} onClick={() => void saveRule()}>Save rule</button>{" "}
-      <button disabled={busy} onClick={onDone}>Skip</button>
+      <p className="notice ok">Filed to {filed} ✓</p>
+      <label htmlFor={`rule-${call.id}`} className="field">Rule for next time (edit it, or clear it to skip)</label>
+      <textarea id={`rule-${call.id}`} className="textarea" value={instruction} disabled={busy}
+        onChange={(event) => setInstruction(event.target.value)} rows={3} />
+      <div className="row">
+        <button className="btn primary" disabled={busy} onClick={() => void saveRule()}>Save rule</button>
+        <button className="btn" disabled={busy} onClick={onDone}>Skip</button>
+      </div>
     </> : <>
-      <p style={{ whiteSpace: "pre-wrap" }}>{call.itemText}</p>
-      <p>{reasons[call.reason]}</p>
-      <fieldset disabled={busy} style={{ border: 0, padding: 0, display: "grid", gap: 12 }}>
-        <legend>Choose where this goes</legend>
-        {call.choices.map((choice, index) => <button key={index} disabled={!choice.resolution}
-          onClick={() => choice.resolution && void resolve(choice.resolution, destination(choice.resolution))}>{choice.label}</button>)}
-        <button aria-expanded={elsewhere} onClick={() => setElsewhere(!elsewhere)}>Somewhere else {elsewhere ? "▴" : "▾"}</button>
+      <p style={{ whiteSpace: "pre-wrap", fontSize: 16, lineHeight: 1.45 }}>“{call.itemText}”</p>
+      <p className="small">Mynd held this back: {reasons[call.reason]}.</p>
+      <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+        <legend className="eyebrow" style={{ marginBottom: 8 }}>Where does it go?</legend>
+        <div className="chips">
+          {call.choices.map((choice, index) => <button key={index} type="button" className="chip" disabled={!choice.resolution}
+            onClick={() => choice.resolution && void resolve(choice.resolution, destination(choice.resolution))}>{choice.label}</button>)}
+          <button type="button" className="chip" aria-expanded={elsewhere} aria-pressed={elsewhere} onClick={() => setElsewhere(!elsewhere)}>
+            Somewhere else {elsewhere ? "▴" : "▾"}</button>
+        </div>
         {elsewhere && <>
-          <label>Folder <select value={folderId} onChange={(event) => { setFolderId(event.target.value); setNoteId(""); }}>
-            <option value="">Choose a folder</option>
+          <label className="field">Space <select className="select" value={folderId} onChange={(event) => { setFolderId(event.target.value); setNoteId(""); }}>
+            <option value="">Choose a space</option>
             {folders.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
           </select></label>
           {folder && <>
-            <label>Note <select value={noteId} onChange={(event) => setNoteId(event.target.value)}>
+            <label className="field">Note <select className="select" value={noteId} onChange={(event) => setNoteId(event.target.value)}>
               <option value="">New note</option>
               {notes.filter((entry) => entry.folderId === folderId).map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
             </select></label>
-            {!noteId && <label>New note title <input value={title} maxLength={1000} onChange={(event) => setTitle(event.target.value)} /></label>}
-            <button disabled={!noteId && !title.trim()} onClick={() => void resolve(noteId
+            {!noteId && <label className="field">New note title <input className="input" value={title} maxLength={1000} onChange={(event) => setTitle(event.target.value)} /></label>}
+            <button type="button" className="btn primary" style={{ alignSelf: "flex-start" }} disabled={!noteId && !title.trim()} onClick={() => void resolve(noteId
               ? { action: "file", noteId } : { action: "file", folderId, newNoteTitle: title },
             `${folder.name} · ${note?.title ?? title}`)}>File here</button>
           </>}
         </>}
-        <button onClick={() => void resolve({ action: "dismiss" })}>Dismiss</button>
+        <button type="button" className="btn ghost" style={{ alignSelf: "flex-start", color: "var(--muted)" }} onClick={() => void resolve({ action: "dismiss" })}>Dismiss</button>
       </fieldset>
     </>}
-    {busy && <p role="status">Saving…</p>}
-    {error && <p role="alert">{error}</p>}
+    {busy && <p role="status" className="small">Saving…</p>}
+    {error && <p role="alert" className="notice error">{error}</p>}
   </article>;
 }

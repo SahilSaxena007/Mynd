@@ -199,6 +199,14 @@ export async function updateFolderDescription(slug: string, description: string)
   });
 }
 
+// B10: rename or recolour a space (first run, or later). Its slug (its link) and its filing rule stay
+// as they are, so where things are filed doesn't change.
+export async function updateFolderLook(id: string, change: { name?: string; color?: string }): Promise<Folder | null> {
+  return (await query<Folder>(`UPDATE folders SET name = COALESCE($2, name), color = COALESCE($3, color)
+    WHERE id = $1 AND owner_id = $4 RETURNING ${folderColumns}`,
+  [id, change.name ?? null, change.color ?? null, ownerId()])).rows[0] ?? null;
+}
+
 export async function createFolder(input: FolderInput): Promise<Folder> {
   return (await query<Folder>(`INSERT INTO folders (name, slug, description, color, parent_id, owner_id)
     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${folderColumns}`,

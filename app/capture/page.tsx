@@ -1,71 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import TokenGate from "@/components/TokenGate";
-import { clearDraft, setDraft, useDraft } from "@/components/draft";
-import { clearToken, authHeader } from "@/components/token";
+import { CapturePanel } from "@/components/CaptureSheet";
 
+// The capture screen on its own (a bookmark, or "Say something" from elsewhere): the same panel the
+// mic button opens. Inside the Android app this route hands over to the app's recorder (AppChrome).
 export default function CapturePage() {
-  // The draft is external state, so it survives reloads and re-unlocking after a 401.
-  const body = useDraft();
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
-  const textarea = useRef<HTMLTextAreaElement>(null);
-  const inFlight = useRef(false);
-
-  useEffect(() => {
-    if (!saved) return;
-    const timer = setTimeout(() => setSaved(false), 2500);
-    return () => clearTimeout(timer);
-  }, [saved]);
-
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    if (inFlight.current || !body.trim()) return;
-    inFlight.current = true;
-    setSending(true);
-    setSaved(false);
-    setError("");
-    try {
-      const response = await fetch("/api/capture", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeader() },
-        body: JSON.stringify({ body, device: /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "phone" : "laptop" }),
-      });
-      if (response.status === 401) {
-        clearToken();
-        throw new Error("Unlock again to send. Your text is still here.");
-      }
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        throw new Error(result?.error ?? "Could not send. Try again.");
-      }
-      // Cleared only here, on a confirmed write. Every failure path leaves the
-      // stored draft untouched (CAP2).
-      clearDraft();
-      setSaved(true);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not send. Try again.");
-    } finally {
-      inFlight.current = false;
-      setSending(false);
-      textarea.current?.focus();
-    }
-  }
-
-  return (
-    <TokenGate>
-      <form onSubmit={send} style={{ display: "flex", flexDirection: "column", gap: 12, height: "calc(100dvh - 110px)" }}>
-        <textarea ref={textarea} aria-label="Capture a thought" autoFocus value={body}
-          readOnly={sending} onChange={(e) => setDraft(e.target.value)}
-          style={{ flex: 1, minHeight: 160, resize: "none", padding: 16, font: "inherit" }} />
-        {error && <p role="alert">{error}</p>}
-        {saved && <p role="status">Saved.</p>}
-        <button disabled={!body.trim() || sending} style={{ minHeight: 48 }}>
-          {sending ? "Sending…" : "Send"}
-        </button>
-      </form>
-    </TokenGate>
-  );
+  const router = useRouter();
+  return <TokenGate>
+    <main className="page" style={{ minHeight: "calc(100dvh - var(--tab-height))" }}>
+      <section className="card" style={{ flex: 1, gap: 16 }} aria-label="Talk or type">
+        <CapturePanel onFiled={({ id, mode }) => router.push(mode === "meeting" ? `/meetings/${id}` : `/captures/${id}?new=1`)} />
+      </section>
+    </main>
+  </TokenGate>;
 }
