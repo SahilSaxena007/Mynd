@@ -1,0 +1,230 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-16T00:33:31Z"
+  },
+  "title": "Mynd interview mock-ups",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "phone",
+      "name": "Phone"
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop"
+    },
+    {
+      "id": "looks",
+      "name": "Looks"
+    },
+    {
+      "id": "flow",
+      "name": "Flow"
+    },
+    {
+      "id": "logo",
+      "name": "Logo"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1 \u00b7 Today, with tabs",
+      "page": "phone"
+    },
+    "Receipt.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3 \u00b7 The receipt",
+      "page": "phone"
+    },
+    "Meeting.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4 \u00b7 A meeting, filed",
+      "page": "phone"
+    },
+    "FirstRun.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5 \u00b7 First 5 minutes: your map",
+      "page": "phone"
+    },
+    "Capture.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "phone",
+      "title": "2 \u00b7 Hold to talk: live transcript"
+    },
+    "Flow.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1608,
+      "h": 760,
+      "page": "flow",
+      "title": "How the screens connect"
+    },
+    "Desktop.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "page": "desktop",
+      "title": "Today on a laptop",
+      "expand": "fill"
+    },
+    "ThemeToday.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "looks",
+      "title": "A \u00b7 Ink and violet (current)"
+    },
+    "LookWarm.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "looks",
+      "title": "B \u00b7 Warm paper"
+    },
+    "LookNight.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "looks",
+      "title": "C \u00b7 Night"
+    },
+    "LookBright.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "looks",
+      "title": "D \u00b7 Bright"
+    },
+    "Logo.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 720,
+      "page": "logo",
+      "title": "Logo directions"
+    },
+    "LogoBC.dc.html": {
+      "x": 0,
+      "y": 840,
+      "w": 1200,
+      "h": 720,
+      "page": "logo",
+      "title": "B + C combined"
+    },
+    "Note.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "phone",
+      "title": "6 \u00b7 A note, open: edit, copy, where it came from"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Capture.dc.html",
+    "Receipt.dc.html",
+    "Meeting.dc.html",
+    "FirstRun.dc.html",
+    "Note.dc.html",
+    "Flow.dc.html",
+    "Desktop.dc.html",
+    "ThemeToday.dc.html",
+    "LookWarm.dc.html",
+    "LookNight.dc.html",
+    "LookBright.dc.html",
+    "Logo.dc.html",
+    "LogoBC.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -300,
+      "text": "Mynd on a phone",
+      "kind": "title1",
+      "maxW": 2740,
+      "page": "phone",
+      "w": 240
+    },
+    "how": {
+      "x": 2820,
+      "y": 0,
+      "w": 320,
+      "size": 24,
+      "fill": "orange",
+      "text": "How to use in a call: ask about their past first. Then show 1 and 4 side by side and ask which they'd open tomorrow morning, and why. Show 2 and 3 only if they bring up meetings or 'where did it go'. Never pitch; ask what they'd expect.",
+      "page": "phone"
+    },
+    "flowTitle": {
+      "x": 0,
+      "y": -300,
+      "text": "How Mynd moves",
+      "kind": "title1",
+      "maxW": 1608,
+      "page": "flow",
+      "w": 240
+    },
+    "deskTitle": {
+      "x": 0,
+      "y": -300,
+      "text": "Mynd on a laptop",
+      "kind": "title1",
+      "maxW": 1440,
+      "page": "desktop",
+      "w": 240
+    },
+    "looksTitle": {
+      "x": 0,
+      "y": -300,
+      "text": "Four looks, same screen",
+      "kind": "title1",
+      "maxW": 1800,
+      "page": "looks",
+      "w": 240
+    },
+    "logoTitle": {
+      "x": 0,
+      "y": -300,
+      "text": "Logo",
+      "kind": "title1",
+      "maxW": 1200,
+      "page": "logo",
+      "w": 240
+    }
+  },
+  "designSystems": [],
+  "attachments": {},
+  "noteOrder": [
+    "title",
+    "how",
+    "flowTitle",
+    "deskTitle",
+    "looksTitle",
+    "logoTitle"
+  ]
+}

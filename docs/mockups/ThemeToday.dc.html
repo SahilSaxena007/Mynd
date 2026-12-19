@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mynd look: Ink and violet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{bg}}; font-family: {{bodyFont}}; color: {{ink}}; display: flex; flex-direction: column; position: relative; overflow: hidden">
+  <header style="padding: 28px 24px 8px; display: flex; flex-direction: column; gap: 4px">
+    <p style="margin: 0; font-size: 13px; font-weight: 500; color: {{muted}}">Wednesday 16 December</p>
+    <h1 style="margin: 0; font-family: {{headFont}}; font-size: 30px; font-weight: 600; letter-spacing: -0.5px">Good morning, Sahil</h1>
+    <p style="margin: 0; font-size: 15px; color: {{muted}}">3 things need you today. Everything else is filed.</p>
+  </header>
+  <main style="padding: 12px 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: {{card}}; border-radius: {{radius}}; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: {{accentText}}">Before your 2pm call with Dan</p>
+      <p style="margin: 0; font-size: 16px; font-weight: 600">You said you'd raise three things</p>
+      <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5">
+        <li>The podcast guest list for January</li>
+        <li>Splitting editing costs 50/50</li>
+        <li>Whether he still wants the March date</li>
+      </ul>
+    </section>
+    <section style="background: {{card}}; border-radius: {{radius}}; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: {{muted}}">To do today</p>
+      <p style="margin: 0; font-size: 15px">Book the Manchester train before Friday</p>
+      <p style="margin: 0; font-size: 15px">Send Priya the brief you talked through</p>
+    </section>
+    <section style="background: {{soft}}; border-radius: {{radius}}; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: {{softText}}">An idea from 3 weeks ago</p>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45; color: {{softText}}">"A post on why voice notes die: nobody presses play again."</p>
+    </section>
+    <section style="background: {{card}}; border-radius: {{radius}}; padding: 14px 16px; display: flex; align-items: center; gap: 10px">
+      <span style="width: 10px; height: 10px; border-radius: 5px; background: {{second}}"></span>
+      <p style="margin: 0; font-size: 14px">Filed since yesterday: 9 items, nothing dropped</p>
+    </section>
+  </main>
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 96px; box-sizing: border-box; padding: 8px 12px 24px; background: {{card}}; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; font-size: 11px">
+    <a href="#" aria-current="page" style="text-align: center; color: {{ink}}; font-weight: 700; text-decoration: none">Today</a>
+    <a href="#" style="text-align: center; color: {{muted}}; text-decoration: none">Spaces</a>
+    <div style="display: flex; justify-content: center">
+      <button type="button" aria-label="Hold to talk" style="width: 60px; height: 60px; margin-top: -28px; border-radius: 30px; border: 4px solid {{bg}}; background: {{accent}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{onAccent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+      </button>
+    </div>
+    <a href="#" style="text-align: center; color: {{muted}}; text-decoration: none">Meetings</a>
+    <a href="#" style="text-align: center; color: {{muted}}; text-decoration: none">Ask</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"bg":{"editor":"color","default":"#F6F5F2"},"accent":{"editor":"color","default":"#17161C"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    return {
+      bg: p.bg ?? '#F6F5F2', card: p.card ?? '#FFFFFF', ink: p.ink ?? '#17161C', muted: p.muted ?? '#5E5C66',
+      accent: p.accent ?? '#17161C', onAccent: p.onAccent ?? '#FFFFFF', accentText: p.accentText ?? '#5B3FC4',
+      soft: p.soft ?? '#EFEAFB', softText: p.softText ?? '#2C1F66', second: p.second ?? '#1F7A4D',
+      radius: p.radius ?? '16px',
+      headFont: p.headFont ?? "'Space Grotesk', Inter, sans-serif", bodyFont: p.bodyFont ?? 'Inter, system-ui, sans-serif'
+    };
+  }
+}
+</script>
+</body>
+</html>

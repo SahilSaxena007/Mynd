@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mynd: First run map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B3FC4}a:hover{color:#432C9A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F5F2; font-family: Inter, system-ui, sans-serif; color: #17161C; display: flex; flex-direction: column; gap: 14px; padding: 28px 16px 24px; overflow: hidden">
+  <header style="padding: 0 8px; display: flex; flex-direction: column; gap: 6px">
+    <p style="margin: 0; font-size: 13px; font-weight: 500; color: #5E5C66">Read 412 notes from Apple Notes and 3 weeks of your calendar</p>
+    <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.5px; line-height: 1.15">Here's what your mind looks like</h1>
+  </header>
+
+  <section style="background: #FFF4E8; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+    <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: #8A3D0C">Found while reading</p>
+    <p style="margin: 0; font-size: 15px; line-height: 1.4; color: #3D1E07">7 to-dos you wrote down and never ticked. The oldest is from March.</p>
+    <a href="#" style="font-size: 14px; font-weight: 600; color: #8A3D0C; min-height: 32px; display: inline-flex; align-items: center">See them</a>
+  </section>
+
+  <section style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px; box-shadow: 0 1px 2px rgba(23,22,28,0.06); display: flex; flex-direction: column">
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ECEAE5">
+      <div style="display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 15px; font-weight: 600">Post ideas</p><p style="margin: 0; font-size: 13px; color: #5E5C66">Hooks, drafts, things to write about</p></div>
+      <p style="margin: 0; font-size: 14px; font-weight: 600; color: #45434D">96</p>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ECEAE5">
+      <div style="display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 15px; font-weight: 600">People</p><p style="margin: 0; font-size: 13px; color: #5E5C66">Dan, Priya and 14 others, with what you owe each</p></div>
+      <p style="margin: 0; font-size: 14px; font-weight: 600; color: #45434D">58</p>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ECEAE5">
+      <div style="display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 15px; font-weight: 600">Podcast</p><p style="margin: 0; font-size: 13px; color: #5E5C66">A project: guests, editing, launch</p></div>
+      <p style="margin: 0; font-size: 14px; font-weight: 600; color: #45434D">41</p>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ECEAE5">
+      <div style="display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 15px; font-weight: 600">Learning</p><p style="margin: 0; font-size: 13px; color: #5E5C66">One note per podcast, book or course</p></div>
+      <p style="margin: 0; font-size: 14px; font-weight: 600; color: #45434D">73</p>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0">
+      <div style="display: flex; flex-direction: column; gap: 2px"><p style="margin: 0; font-size: 15px; font-weight: 600">Life admin</p><p style="margin: 0; font-size: 13px; color: #5E5C66">Flat, money, health, lists</p></div>
+      <p style="margin: 0; font-size: 14px; font-weight: 600; color: #45434D">144</p>
+    </div>
+  </section>
+
+  <p style="margin: 0; padding: 0 8px; font-size: 13px; line-height: 1.45; color: #45434D">Your Apple Notes stay as they are. Mynd only reads them.</p>
+
+  <div style="display: flex; flex-direction: column; gap: 8px; margin-top: auto">
+    <a href="#" style="display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 12px; background: #17161C; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Looks right, use this</a>
+    <a href="#" style="display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 14px; font-weight: 500; text-decoration: none">Rename, merge or split a space</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

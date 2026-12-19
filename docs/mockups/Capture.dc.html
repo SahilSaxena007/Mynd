@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mynd: Live capture</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#5B3FC4}a:hover{color:#432C9A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #17161C; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="height: 64px"></div>
+  <section style="flex: 1; background: #FFFFFF; border-radius: 24px 24px 0 0; padding: 12px 20px 24px; display: flex; flex-direction: column; gap: 16px; color: #17161C">
+    <div style="width: 40px; height: 5px; border-radius: 3px; background: #D9D7D1; align-self: center"></div>
+
+    <div style="display: flex; gap: 4px; background: #F1EFEA; border-radius: 12px; padding: 4px">
+      <a href="#" aria-current="page" style="flex: 1; text-align: center; padding: 10px 0; border-radius: 9px; font-size: 14px; font-weight: 600; text-decoration: none; color: #17161C; background: #FFFFFF">Thought</a>
+      <a href="#" style="flex: 1; text-align: center; padding: 10px 0; border-radius: 9px; font-size: 14px; font-weight: 500; text-decoration: none; color: #45434D">Meeting</a>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="width: 10px; height: 10px; border-radius: 5px; background: #D93A3A"></span>
+      <p style="margin: 0; font-size: 14px; font-weight: 600">Listening · 0:47</p>
+      <p style="margin: 0 0 0 auto; font-size: 13px; color: #5E5C66">Phone can go in your pocket</p>
+    </div>
+
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 14px; font-size: 18px; line-height: 1.5">
+      <p style="margin: 0">Okay, so for tomorrow I need to call the landlord about the boiler, ideally before Friday.</p>
+      <p style="margin: 0">And for the call with Dan, I want to bring up the January guest list</p>
+      <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #FFF4E8; font-size: 16px; color: #3D1E07">Typed: three names, Ana, Leo and Sofia</p>
+      <p style="margin: 0; color: #8A8792">and also maybe a post about how nobody presses play on a voice note twice<span style="display: inline-block; width: 2px; height: 20px; background: #5B3FC4; vertical-align: -3px; margin-left: 2px"></span></p>
+    </div>
+
+    <label style="display: flex; align-items: center; gap: 10px; border: 1px solid #E4E2DC; border-radius: 12px; padding: 0 12px; min-height: 48px">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Type while it listens</span>
+      <input type="text" placeholder="Type while it listens…" style="flex: 1; border: 0; outline: none; font: inherit; font-size: 15px; background: transparent">
+    </label>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <button type="button" style="min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1px solid #E4E2DC; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 500; color: #17161C; cursor: pointer">Pause</button>
+      <button type="button" style="flex: 1; min-height: 48px; border-radius: 12px; border: 0; background: #17161C; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Done, file it</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
