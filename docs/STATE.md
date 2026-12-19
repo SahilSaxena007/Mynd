@@ -114,8 +114,10 @@ merges to `main` until Sahil's final walk-through.
   2026-12-17 a sign-up on staging's `/join` returned 200 and showed the thank-you state.
 - **B10, phone (inside the Android app):** the web tabs (Today · Spaces · mic · Captures · Ask) show
   at the bottom of the vault; the centre mic opens the app's own recorder, not the web one; the
-  first-run steps (calendar → spaces → first talk) read well on the phone. Check the B2 app doesn't
-  draw a second tab bar over the web one.
+  first-run steps (calendar → spaces → first talk) read well on the phone. Install build 7 (versionCode 7,
+  https://expo.dev/artifacts/eas/hWygSqYaMMd8XAc99hBXkDCDC-t9wnQdOcsCGgPerqg.apk), which drops the app's
+  floating mic: check there's one set of tabs, the centre mic opens the native recorder (Thought and
+  Meeting), and the tabs sit just above the gesture bar.
 - **B10, laptop:** hold Space (or click "Talk or type") on Today, allow the mic, talk, add a typed note,
   Done. Web recordings are written up by the transcription service, so staging needs its transcription
   key set (a 429 "can't write up recordings right now" means it isn't); the recording stays on screen.
