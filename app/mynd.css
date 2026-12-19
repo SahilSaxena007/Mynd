@@ -77,6 +77,8 @@ h1, h2, h3, p { margin: 0; }
   display: flex; align-items: center; justify-content: center; cursor: pointer; color: white;
   transition: transform 0.25s var(--spring); touch-action: manipulation; box-shadow: 0 6px 16px -6px rgba(34, 26, 61, 0.5); }
 .mic-button:active { transform: scale(0.92); transition-duration: 0.08s; }
+.mic-button.pulse { animation: mic-pulse 0.32s var(--spring); }
+@keyframes mic-pulse { 0% { transform: scale(1); } 35% { transform: scale(0.9); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
 .sidebar { display: none; }
 .desktop-only { display: none !important; }

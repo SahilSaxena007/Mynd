@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toNativeApp, useInNativeApp } from "./native-app";
 import { useToken } from "./token";
 import { useVault, vaultFetch } from "./vault-data";
@@ -78,6 +78,24 @@ function Sidebar({ section, pathname }: { section: Section; pathname: string }) 
   </nav>;
 }
 
+// The centre mic answers the moment a finger lands: a quick pulse, and the capture opens on the press
+// itself, not after the finger lifts. A keyboard press still goes through the click.
+function MicTab({ onTalk }: { onTalk: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const pressed = useRef(false);
+  function pulse() {
+    const node = button.current;
+    if (!node) return;
+    node.classList.remove("pulse");
+    void node.offsetWidth; // restart the animation on a second tap
+    node.classList.add("pulse");
+  }
+  return <button ref={button} type="button" className="mic-button" aria-label="Talk or type"
+    onPointerDown={(event) => { if (event.button !== 0) return; pressed.current = true; setTimeout(() => { pressed.current = false; }, 600); pulse(); onTalk(); }}
+    onClick={() => { if (pressed.current) { pressed.current = false; return; } pulse(); onTalk(); }}
+    onAnimationEnd={() => button.current?.classList.remove("pulse")}><MicIcon size={24} /></button>;
+}
+
 function Tabs({ section, onTalk }: { section: Section; onTalk: () => void }) {
   const tab = (href: string, label: string, icon: ReactNode, active: boolean) =>
     <Link href={href} className="tab" aria-current={active ? "page" : undefined}>{icon}{label}</Link>;
@@ -85,7 +103,7 @@ function Tabs({ section, onTalk }: { section: Section; onTalk: () => void }) {
     {tab("/", "Today", <SunIcon />, section === "today")}
     {tab("/vault", "Spaces", <SpacesIcon />, section === "spaces")}
     <div className="tab-mic">
-      <button type="button" className="mic-button" aria-label="Talk or type" onClick={onTalk}><MicIcon size={24} /></button>
+      <MicTab onTalk={onTalk} />
     </div>
     {tab("/captures", "Captures", <CapturesIcon />, section === "captures")}
     {tab("/ask", "Ask", <SearchIcon />, section === "ask")}
