@@ -2026,3 +2026,18 @@ like the phone boards, laptop like `Desktop.dc.html`; one application, same rout
   set of tabs. The app keeps the vault inside the system bars (react-native-safe-area-context): the
   status bar and gesture bar areas are #F6F5F2, with dark status-bar icons. Because the WebView no
   longer runs under the bars, its `env(safe-area-inset-*)` is 0 and the site's padding is never doubled.
+
+### 2026-12-19 — B2-12 Capture sheet as a bottom sheet; banner that clears
+From Sahil's build 7 feedback.
+- **Bottom sheet:** the capture sheet is no longer a modal. It has two resting places: full, and a bar
+  above the site's tabs showing the status, timer and latest words, with the vault usable underneath.
+  Drag the bar to move between them: velocity-aware snapping, rubber-banding past either end, Android
+  back minimises. Dragging never files or discards, and recording and transcript carry on. Only
+  "Done, file it" files. Built with React Native's Animated + PanResponder (native driver), so no new
+  native animation library.
+- **Instant mic:** the app gives a haptic tap the moment the site's mic asks, and the sheet opens at
+  once. Recording starts in parallel. Tapping the mic while a capture runs re-opens the sheet.
+- **Banner:** "File now" ends with a brief "Filed N" that fades. A recording the server can never
+  accept (nothing heard 422, invalid 400, too long 413) is set aside with the filed ones: still on the
+  phone, never deleted. That stops it sitting in the banner for ever, which is what made × look broken.
+  × now hides the whole banner until a new recording appears.

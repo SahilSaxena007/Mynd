@@ -6,7 +6,9 @@ export type TypedNote = { at: number; text: string };
 export type Filed = { id: string; seconds: number; words: number; speakers: number };
 
 export class FileError extends Error {
-  constructor(message: string, public readonly retryable: boolean) { super(message); }
+  // `unfileable`: the server will never accept this recording (nothing heard, not a valid recording,
+  // too long), so retrying cannot help.
+  constructor(message: string, public readonly retryable: boolean, public readonly unfileable = false) { super(message); }
 }
 
 // "Done, file it": the whole recording goes to the server, which transcribes it and files one
@@ -32,7 +34,8 @@ export async function fileRecording(uri: string, mode: Mode, typed: TypedNote[])
     void credentialRejected();
     throw new FileError("Signed out. Sign in again; the recording is kept on this phone.", false);
   }
-  if (response.status === 422) throw new FileError(message || "Nothing was heard or typed.", false);
+  if (response.status === 422) throw new FileError(message || "Nothing was heard or typed.", false, true);
+  if (response.status === 400 || response.status === 413) throw new FileError(message || `Mynd could not use this recording (${response.status}).`, false, true);
   throw new FileError(message || `Mynd could not file it (${response.status}). Your recording is saved on this phone.`, true);
 }
 
