@@ -1966,3 +1966,11 @@ stays as a hidden fallback (hold the logo for 1.5 s). A 401 returns the app to s
   listens for the link itself and waits up to 2 s after the tab closes. The verifier is kept in
   SecureStore, so a link that cold-starts the app still completes sign-in. Failures now always show a
   message, including "closed before it finished".
+- **Update (build 5):** build 4 still failed on the phone. Checked on staging by hand: the app cookie is
+  set (Secure, HttpOnly, Lax, path /api/auth/google) and read back, and the callback answered 303 to
+  mynd://. The likely remaining cause is Chrome's rule that a redirect to an app must start with a
+  user tap. Google's last hop to the callback is script-driven, so the 303 was dropped and the tab was
+  left stranded. The callback now serves a small "Back to Mynd" page for the app. It opens an Android
+  `intent://…;package=app.mynd.android` link at once and has an "Open Mynd" button whose tap Chrome
+  always honours. The result rides in the query (`mynd://signed-in?code=…`), because intent URLs use
+  the fragment for themselves.

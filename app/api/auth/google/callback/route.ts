@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { appRedirect, APP_CHALLENGE_COOKIE, sealAppCode, validChallenge } from "@/lib/app-sign-in";
+import { appReturnPage, APP_CHALLENGE_COOKIE, sealAppCode, validChallenge } from "@/lib/app-sign-in";
 import { createSession, findOrCreateGoogleUser, findUserByGoogleSub, hashToken } from "@/lib/db/users";
 import { claimCalendarRequest, getOwnerGoogleAccount, saveCalendarConnection } from "@/lib/db/calendar";
 import { withOwner } from "@/lib/db/owner";
@@ -16,8 +16,9 @@ function finish(req: Request, fragment: Record<string, string>, appChallenge?: s
   // From the Android app: back to the app, with a code only that app can exchange (lib/app-sign-in.ts).
   if (appChallenge) {
     const { token, ...rest } = fragment;
-    const location = appRedirect(token ? { code: sealAppCode(token, appChallenge) } : rest);
-    return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+    const page = appReturnPage(token ? { code: sealAppCode(token, appChallenge) } : rest);
+    return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
   }
   return new Response(null, { status: 303, headers: {
     Location: `${publicOrigin(req)}/signed-in#${new URLSearchParams(fragment).toString()}`, "Cache-Control": "no-store" } });

@@ -53,6 +53,36 @@ export function openAppCode(code: string, verifier: string, now = Date.now()): s
   }
 }
 
-export function appRedirect(fragment: Record<string, string>): string {
-  return `${APP_REDIRECT}#${new URLSearchParams(fragment).toString()}`;
+export const APP_PACKAGE = "app.mynd.android";
+
+// The result rides in the query (an Android intent URL uses the fragment for itself).
+export function appRedirect(result: Record<string, string>): string {
+  return `${APP_REDIRECT}?${new URLSearchParams(result).toString()}`;
+}
+
+// The same link as an Android intent URL, which Chrome opens in the named app.
+export function appIntentUrl(result: Record<string, string>): string {
+  return `intent://signed-in?${new URLSearchParams(result).toString()}#Intent;scheme=mynd;package=${APP_PACKAGE};end`;
+}
+
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// Chrome on Android refuses a redirect to an app when no tap started that navigation, and Google's
+// last hop to our callback is script-driven, so a 303 to mynd:// can strand the sign-in tab. Instead
+// the callback serves this page: it tries to open the app at once and shows an "Open Mynd" button,
+// whose tap Chrome always honours. The code in it is useless without the phone's verifier.
+export function appReturnPage(result: Record<string, string>): string {
+  const intent = escapeHtml(appIntentUrl(result));
+  const ok = "code" in result;
+  const heading = ok ? "Signed in" : "Sign-in didn't finish";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Back to Mynd</title>
+<style>body{margin:0;background:#F6F5F2;color:#17161C;font:17px/1.5 system-ui,sans-serif;display:flex;
+min-height:100vh;align-items:center;justify-content:center}main{padding:24px;max-width:360px;text-align:center}
+a.button{display:block;margin-top:20px;padding:14px 20px;border-radius:12px;background:#5B3FC4;color:#fff;
+font-weight:600;text-decoration:none}p{color:#45434D}</style></head>
+<body><main><h1 style="font-size:24px">${heading}</h1><p>Returning to the Mynd app…</p>
+<a class="button" id="open" href="${intent}">Open Mynd</a></main>
+<script>location.replace(document.getElementById("open").href)</script></body></html>`;
 }

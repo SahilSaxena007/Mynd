@@ -141,7 +141,10 @@ async function completeSignIn(url: string): Promise<GoogleResult> {
     const pending = raw ? JSON.parse(raw) as { verifier?: string; at?: number } : null;
     if (pending?.verifier && Date.now() - (pending.at ?? 0) < 10 * 60_000) verifier = pending.verifier;
   } catch { /* unreadable: start again */ }
-  const fragment = new URLSearchParams(url.split("#")[1] ?? "");
+  // The server puts the result in the query; older servers used the fragment.
+  const [beforeHash, hash = ""] = url.split("#");
+  const query = beforeHash.split("?")[1] ?? "";
+  const fragment = new URLSearchParams(query.includes("code=") || query.includes("error=") ? query : hash);
   const code = fragment.get("code");
   if (!code) {
     const error = fragment.get("error");
