@@ -2021,3 +2021,8 @@ like the phone boards, laptop like `Desktop.dc.html`; one application, same rout
   up" shows only within 30 minutes (the calendar window B7 reads); first run has no "found while
   reading" card and only rename/recolour (no merge/split); the note toolbar shows only while editing;
   the prep card shows notes that mention the call, not a "you said you'd raise" line (no such data).
+- **Update (build 7, after B10):** the site owns navigation, including the centre "Hold to talk" mic,
+  which calls the app's recorder through the bridge. The app's floating mic is gone, so there is one
+  set of tabs. The app keeps the vault inside the system bars (react-native-safe-area-context): the
+  status bar and gesture bar areas are #F6F5F2, with dark status-bar icons. Because the WebView no
+  longer runs under the bars, its `env(safe-area-inset-*)` is 0 and the site's padding is never doubled.

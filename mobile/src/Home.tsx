@@ -5,19 +5,9 @@ import { fileRecording, FileError, type Mode } from "./api";
 import { checkSession, credentialRejected, loadCredential, signOut } from "./auth";
 import { CaptureSheet } from "./CaptureSheet";
 import { colors } from "./theme";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCapture, type PendingMeta } from "./useCapture";
 import { Vault, type VaultHandle, type VaultMessage } from "./Vault";
-
-function MicIcon() {
-  // A microphone drawn with views (no SVG dependency): capsule, cradle, stem.
-  return (
-    <View style={{ alignItems: "center" }} accessibilityElementsHidden>
-      <View style={{ width: 10, height: 15, borderRadius: 5, borderWidth: 2, borderColor: colors.white }} />
-      <View style={{ width: 16, height: 8, marginTop: -4, borderBottomLeftRadius: 8, borderBottomRightRadius: 8, borderWidth: 2, borderTopWidth: 0, borderColor: colors.white }} />
-      <View style={{ width: 2, height: 4, backgroundColor: colors.white }} />
-    </View>
-  );
-}
 
 function readMeta(raw: string | null): PendingMeta {
   try {
@@ -36,7 +26,7 @@ export function Home() {
   const [pending, setPending] = useState<PendingRecording[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [hint, setHint] = useState(false);
+  const insets = useSafeAreaInsets();
   const [token, setToken] = useState<string | null>(null);
   const vault = useRef<VaultHandle>(null);
 
@@ -87,11 +77,13 @@ export function Home() {
   const closeSheet = useCallback(() => { refresh(); vault.current?.reload(); }, [refresh]);
 
   return (
-    <View style={styles.screen}>
+    // The site draws its own tabs (B10), including the centre mic, which calls the app's recorder; the app
+    // only keeps the vault inside the system bars, so the site's safe-area padding is never doubled.
+    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {token ? <Vault ref={vault} token={token} onMessage={onVaultMessage} /> : null}
 
       {pending.length || notice ? (
-        <View style={styles.banner}>
+        <View style={[styles.banner, { top: insets.top + 8 }]}>
           {pending.length ? (
             <>
               <Text style={styles.bannerText}>
@@ -107,25 +99,15 @@ export function Home() {
         </View>
       ) : null}
 
-      {hint ? <Text style={styles.hint}>Hold to start listening</Text> : null}
-      <Pressable
-        accessibilityRole="button" accessibilityLabel="Hold to talk"
-        delayLongPress={250}
-        onLongPress={() => { setHint(false); void capture.start("thought"); }}
-        onPress={() => { setHint(true); setTimeout(() => setHint(false), 2000); }}
-        style={({ pressed }) => [styles.mic, pressed && { transform: [{ scale: 0.94 }] }]}>
-        <MicIcon />
-      </Pressable>
-
       <CaptureSheet capture={capture} onClose={closeSheet} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 28 },
+  screen: { flex: 1, backgroundColor: colors.background },
   banner: {
-    position: "absolute", top: 36, left: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 10,
+    position: "absolute", left: 12, right: 12, flexDirection: "row", alignItems: "center", gap: 10,
     backgroundColor: colors.white, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 14,
     borderWidth: 1, borderColor: colors.line, elevation: 4,
   },
@@ -133,10 +115,4 @@ const styles = StyleSheet.create({
   smallButton: { minHeight: 40, minWidth: 84, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "#EFEAFB", alignItems: "center", justifyContent: "center" },
   smallButtonText: { fontSize: 14, fontWeight: "600", color: colors.violetDeep },
   dismiss: { fontSize: 16, color: colors.muted, padding: 6 },
-  hint: { position: "absolute", right: 16, bottom: 158, fontSize: 13, fontWeight: "500", color: colors.ink, backgroundColor: colors.white, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, overflow: "hidden", elevation: 3 },
-  // Above the site's bottom navigation.
-  mic: {
-    position: "absolute", right: 16, bottom: 84, width: 64, height: 64, borderRadius: 32, borderWidth: 4,
-    borderColor: colors.background, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", elevation: 6,
-  },
 });

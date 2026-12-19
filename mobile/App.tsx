@@ -1,6 +1,7 @@
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AppState, Linking, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Share, type SharedText } from "./modules/mynd-recorder";
 import { loadCredential, onSignedOut, resumeSignIn } from "./src/auth";
 import { Home } from "./src/Home";
@@ -35,10 +36,12 @@ export default function App() {
   }, []);
 
   return (
+    <SafeAreaProvider>
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <StatusBar style="dark" />
       {state === "ready" ? <Home /> : state === "locked" ? <Unlock notice={notice} onDone={() => setState("ready")} /> : null}
       {state === "ready" && shared ? <ShareCard shared={shared} onClose={() => setShared(null)} /> : null}
     </View>
+    </SafeAreaProvider>
   );
 }
