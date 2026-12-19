@@ -1954,3 +1954,44 @@ so another app catching the `mynd://` link gets nothing usable. Same Google clie
 the web: no Google Cloud change. Who may sign up follows B1 (`signupsOpen`). The vault-token screen
 stays as a hidden fallback (hold the logo for 1.5 s). A 401 returns the app to sign-in; recordings stay.
 `app-sign-in:check` covers the code.
+
+### 2026-12-18 — B2-10 One app on the phone: share links into the native app; sign-in made robust
+- **Share menu:** the native app registers for Android's `SEND` `text/plain` (app.json `intentFilters`).
+  A small native module (`MyndShare`, in `mobile/modules/mynd-recorder`) hands the shared text to JS
+  once. The app posts it to B8's `POST /api/captures/link`, the path the website's `/share` uses, so
+  it saves with the YouTube title and thumbnail. No server change. A share that arrives while signed
+  out waits until sign-in. The installed website (PWA) is no longer needed on the phone.
+- **Google sign-in on Android:** Expo's Android auth tab races "browser closed" against the incoming
+  `mynd://signed-in` link. If the close wins, the result was treated as a silent cancel. The app now
+  listens for the link itself and waits up to 2 s after the tab closes. The verifier is kept in
+  SecureStore, so a link that cold-starts the app still completes sign-in. Failures now always show a
+  message, including "closed before it finished".
+- **Update (build 5):** build 4 still failed on the phone. Checked on staging by hand: the app cookie is
+  set (Secure, HttpOnly, Lax, path /api/auth/google) and read back, and the callback answered 303 to
+  mynd://. The likely remaining cause is Chrome's rule that a redirect to an app must start with a
+  user tap. Google's last hop to the callback is script-driven, so the 303 was dropped and the tab was
+  left stranded. The callback now serves a small "Back to Mynd" page for the app. It opens an Android
+  `intent://…;package=app.mynd.android` link at once and has an "Open Mynd" button whose tap Chrome
+  always honours. The result rides in the query (`mynd://signed-in?code=…`), because intent URLs use
+  the fragment for themselves.
+
+### 2026-12-19 — B2-11 One Mynd on the phone: the web vault inside the native app
+Sahil's decision: one app. The Android app now shows the whole website (Today, Vault, Ask, Captures,
+notes, meetings, calendar) in a WebView (`mobile/src/Vault.tsx`), with native capture on top.
+- **Session handoff:** the site keeps its session in localStorage (`components/token.ts`). Before each
+  page loads, the app writes its own session token there and marks the page (`window.MyndNative`), so
+  there's no second sign-in. If the page reports it has no session, the app asks `/api/me`. Only a 401
+  signs the app out; otherwise the session is handed over again.
+- **Bridge (`components/native-app.ts`):** inside the app, the site's Capture opens the app's recorder
+  (and `/capture` redirects to it). Sign out goes to the app, which signs out both the app and the
+  page, and revokes the session. TokenGate shows no web sign-in.
+- **Google pages never load in the WebView** (Google blocks OAuth there). Calendar connect started in
+  the app returns a hop URL (`/api/auth/google/calendar-app`). The app opens it in a Custom Tab, where
+  it sets the consent's browser binding (the calendar state cookie) plus `mynd_app_calendar`, then goes
+  on to Google. The hop only forwards to Google's authorize endpoint with the same state. The callback
+  answers with the tap-safe "Back to Mynd" page (`intent://calendar?result=…`, package
+  `app.mynd.android`), and the app opens /calendar?result=… in the vault. Other sites open in the
+  browser; same-origin links stay in the app.
+- Android back goes back in the page's history. Pull down at the top to refresh (injected script; the
+  WebView's own pull-to-refresh is iOS-only). A load failure shows "Can't reach Mynd" with Retry.
+  Recordings waiting to file show as a banner over the vault. The share menu still works.

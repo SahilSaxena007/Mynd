@@ -4,16 +4,17 @@ import { signInWithGoogle, signInWithToken } from "./auth";
 import { Wordmark } from "./Logo";
 import { colors } from "./theme";
 
-const googleMessages: Record<string, string> = {
+export const googleMessages: Record<string, string> = {
   closed: "Mynd isn't open to new accounts yet. Join the waitlist on the website.",
   failed: "Google sign-in didn't finish. Try again.",
+  expired: "That sign-in took too long or was already used. Try again.",
   offline: "Could not reach Mynd. Check the connection and try again.",
 };
 
 // Sign in with Google. Holding the logo reveals the old vault-token field (Sahil's fallback).
-export function Unlock({ onDone }: { onDone: () => void }) {
+export function Unlock({ onDone, notice }: { onDone: () => void; notice?: string | null }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(notice ?? null);
   const [showToken, setShowToken] = useState(false);
   const [token, setToken] = useState("");
 
@@ -22,7 +23,8 @@ export function Unlock({ onDone }: { onDone: () => void }) {
     const result = await signInWithGoogle().catch(() => "failed" as const);
     setBusy(false);
     if (result === "ok") onDone();
-    else if (result !== "cancelled") setError(googleMessages[result]);
+    else if (result === "cancelled") setError("Sign-in was closed before it finished.");
+    else setError(googleMessages[result]);
   };
 
   const withToken = async () => {

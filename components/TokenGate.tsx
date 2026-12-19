@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
-import { setToken, useToken } from "./token";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { toNativeApp, useInNativeApp } from "./native-app";
+import { getToken, setToken, useToken } from "./token";
 
 // B1: the way in is Sign in with Google. The older access token still works (the owner's own vault
 // and the Android build use it), tucked behind a link so new people never see it.
@@ -11,7 +12,18 @@ export default function TokenGate({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
   const [showToken, setShowToken] = useState(false);
+  const nativeApp = useInNativeApp();
+  // Inside the Android app the session comes from the app; if it is gone (expired or revoked), the
+  // app shows its own sign-in rather than a second one in here.
+  useEffect(() => {
+    if (!nativeApp || token) return;
+    // The first render after hydration can run before the stored session is read; only a session
+    // that is still missing a moment later is reported.
+    const timer = window.setTimeout(() => { if (!getToken()) toNativeApp({ type: "signedOut" }); }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [nativeApp, token]);
   if (token) return children;
+  if (nativeApp) return <p role="status" style={{ textAlign: "center", marginTop: "20vh", color: "#555" }}>Signing in…</p>;
 
   // Verify before storing: a presence-only gate lets a typo look like success
   // until the first send fails with a 401.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { toNativeApp } from "./native-app";
 import { authHeader, clearToken } from "./token";
 import { vaultFetch } from "./vault-data";
 
@@ -16,6 +17,8 @@ export default function AccountBar() {
     return () => controller.abort();
   }, []);
   async function signOut() {
+    // Inside the Android app, the app signs out (both the app and this page, in one place).
+    if (toNativeApp({ type: "signOut" })) return;
     try { await fetch("/api/auth/signout", { method: "POST", headers: authHeader() }); }
     finally { clearToken(); }
   }

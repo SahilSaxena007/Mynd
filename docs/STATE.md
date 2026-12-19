@@ -34,6 +34,8 @@ Staging needs `DEEPGRAM_API_KEY`, `TRANSCRIBE_MAX_SECONDS_PER_CAPTURE=5400`,
   and the same redirect URI, so nothing changes in Google Cloud. To reach the old token field, hold the
   wordmark for 1.5 s. Sign out is on the home screen. Checked on staging: the start route sets the app
   challenge cookie, and exchange rejects bad input. Not yet checked: the full round trip on the phone.
+- Build 4 (versionCode 4): share menu (B2-10). Build 5: a tap-safe return page after Google sign-in, which works on Sahil's phone.
+- Build 6 (versionCode 6): one app. The web vault runs inside the native app, with native capture (B2-11).
 
 ## What works today
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { appRedirect, challengeFor, openAppCode, sealAppCode, validChallenge } from "../lib/app-sign-in";
+import { appIntentUrl, appRedirect, appReturnPage, challengeFor, openAppCode, sealAppCode, validChallenge } from "../lib/app-sign-in";
 
 // Offline: the Android sign-in code is useless without the verifier, expires, and resists tampering.
 process.env.GOOGLE_CLIENT_SECRET = "check-secret";
@@ -19,5 +19,9 @@ assert.equal(openAppCode("not-a-code", verifier, 2_000), null);
 assert.ok(!code.includes("session-token-abc") && !Buffer.from(code, "base64url").toString("latin1").includes("session-token"), "token not readable in the link");
 process.env.GOOGLE_CLIENT_SECRET = "rotated";
 assert.equal(openAppCode(code, verifier, 2_000), null, "a different server secret cannot open it");
-assert.equal(appRedirect({ code: "x" }), "mynd://signed-in#code=x");
+assert.equal(appRedirect({ code: "x" }), "mynd://signed-in?code=x");
+assert.equal(appIntentUrl({ code: "a-b_c" }), "intent://signed-in?code=a-b_c#Intent;scheme=mynd;package=app.mynd.android;end");
+assert.ok(appReturnPage({ code: "x" }).includes('href="intent://signed-in?code=x#Intent;scheme=mynd;package=app.mynd.android;end"'));
+assert.ok(!appReturnPage({ error: "<b>" }).includes("<b>"), "the page escapes what it shows");
+assert.equal(appIntentUrl({ result: "connected" }, "calendar"), "intent://calendar?result=connected#Intent;scheme=mynd;package=app.mynd.android;end");
 console.log("PASS app-sign-in: verifier-bound, expiring, tamper-proof codes; token never readable in the redirect.");

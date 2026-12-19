@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { appRedirect, APP_CHALLENGE_COOKIE, sealAppCode, validChallenge } from "@/lib/app-sign-in";
+import { APP_CALENDAR_COOKIE, appReturnPage, APP_CHALLENGE_COOKIE, sealAppCode, validChallenge } from "@/lib/app-sign-in";
 import { createSession, findOrCreateGoogleUser, findUserByGoogleSub, hashToken } from "@/lib/db/users";
 import { claimCalendarRequest, getOwnerGoogleAccount, saveCalendarConnection } from "@/lib/db/calendar";
 import { withOwner } from "@/lib/db/owner";
@@ -16,8 +16,9 @@ function finish(req: Request, fragment: Record<string, string>, appChallenge?: s
   // From the Android app: back to the app, with a code only that app can exchange (lib/app-sign-in.ts).
   if (appChallenge) {
     const { token, ...rest } = fragment;
-    const location = appRedirect(token ? { code: sealAppCode(token, appChallenge) } : rest);
-    return new Response(null, { status: 303, headers: { Location: location, "Cache-Control": "no-store" } });
+    const page = appReturnPage(token ? { code: sealAppCode(token, appChallenge) } : rest);
+    return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
   }
   return new Response(null, { status: 303, headers: {
     Location: `${publicOrigin(req)}/signed-in#${new URLSearchParams(fragment).toString()}`, "Cache-Control": "no-store" } });
@@ -30,7 +31,10 @@ function sameState(a: string | undefined, b: string | null): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-function backToCalendar(req: Request, outcome: string) {
+function backTo(req: Request, outcome: string, app: boolean) {
+  // Started from the Android app (B2): hand back to the app, which shows /calendar in its own view.
+  if (app) return new Response(appReturnPage({ result: outcome }, "calendar"), { status: 200, headers: {
+    "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
   return new Response(null, { status: 303, headers: {
     Location: `${publicOrigin(req)}/calendar?${new URLSearchParams({ result: outcome }).toString()}`, "Cache-Control": "no-store" } });
 }
@@ -38,7 +42,8 @@ function backToCalendar(req: Request, outcome: string) {
 // B7: the calendar consent comes back to the same registered callback. It is recognised by its own
 // cookie, and must match a one-use request on the server; the Google account that granted access must
 // be the account that is signed in, so one person's calendar can never land in another's vault.
-async function finishCalendar(req: Request, expected: string, params: URLSearchParams): Promise<Response> {
+async function finishCalendar(req: Request, expected: string, params: URLSearchParams, app: boolean): Promise<Response> {
+  const backToCalendar = (request: Request, outcome: string) => backTo(request, outcome, app);
   if (!googleConfigured()) return backToCalendar(req, "not_configured");
   if (params.get("error")) return backToCalendar(req, "cancelled");
   const state = params.get("state");
@@ -68,7 +73,9 @@ export async function GET(req: Request) {
   // an abandoned calendar consent still signs in.
   if (calendarState && sameState(calendarState, new URL(req.url).searchParams.get("state"))) {
     jar.set(CALENDAR_STATE_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
-    return finishCalendar(req, calendarState, new URL(req.url).searchParams);
+    const app = jar.get(APP_CALENDAR_COOKIE)?.value === "1";
+    if (app) jar.set(APP_CALENDAR_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
+    return finishCalendar(req, calendarState, new URL(req.url).searchParams, app);
   }
   const expected = jar.get(STATE_COOKIE)?.value;
   jar.set(STATE_COOKIE, "", { httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth/google", maxAge: 0 });
