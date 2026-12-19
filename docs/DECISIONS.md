@@ -1974,3 +1974,24 @@ stays as a hidden fallback (hold the logo for 1.5 s). A 401 returns the app to s
   `intent://…;package=app.mynd.android` link at once and has an "Open Mynd" button whose tap Chrome
   always honours. The result rides in the query (`mynd://signed-in?code=…`), because intent URLs use
   the fragment for themselves.
+
+### 2026-12-19 — B2-11 One Mynd on the phone: the web vault inside the native app
+Sahil's decision: one app. The Android app now shows the whole website (Today, Vault, Ask, Captures,
+notes, meetings, calendar) in a WebView (`mobile/src/Vault.tsx`), with native capture on top.
+- **Session handoff:** the site keeps its session in localStorage (`components/token.ts`). Before each
+  page loads, the app writes its own session token there and marks the page (`window.MyndNative`), so
+  there's no second sign-in. If the page reports it has no session, the app asks `/api/me`. Only a 401
+  signs the app out; otherwise the session is handed over again.
+- **Bridge (`components/native-app.ts`):** inside the app, the site's Capture opens the app's recorder
+  (and `/capture` redirects to it). Sign out goes to the app, which signs out both the app and the
+  page, and revokes the session. TokenGate shows no web sign-in.
+- **Google pages never load in the WebView** (Google blocks OAuth there). Calendar connect started in
+  the app returns a hop URL (`/api/auth/google/calendar-app`). The app opens it in a Custom Tab, where
+  it sets the consent's browser binding (the calendar state cookie) plus `mynd_app_calendar`, then goes
+  on to Google. The hop only forwards to Google's authorize endpoint with the same state. The callback
+  answers with the tap-safe "Back to Mynd" page (`intent://calendar?result=…`, package
+  `app.mynd.android`), and the app opens /calendar?result=… in the vault. Other sites open in the
+  browser; same-origin links stay in the app.
+- Android back goes back in the page's history. Pull down at the top to refresh (injected script; the
+  WebView's own pull-to-refresh is iOS-only). A load failure shows "Can't reach Mynd" with Retry.
+  Recordings waiting to file show as a banner over the vault. The share menu still works.

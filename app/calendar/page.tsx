@@ -1,5 +1,6 @@
 "use client";
 
+import { isInNativeApp } from "@/components/native-app";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import TokenGate from "@/components/TokenGate";
@@ -155,7 +156,8 @@ function Calendar() {
   async function connect() {
     setBusy("connect"); setError("");
     try {
-      const response = await vaultFetch("/api/calendar/connect", json({}));
+      // In the Android app the consent opens in a browser tab and comes back to the app (B2).
+      const response = await vaultFetch("/api/calendar/connect", json({ app: isInNativeApp() }));
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.url) { setError(body.error ?? "Could not start. Try again."); return; }
       window.location.href = body.url;

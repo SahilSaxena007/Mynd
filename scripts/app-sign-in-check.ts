@@ -23,4 +23,5 @@ assert.equal(appRedirect({ code: "x" }), "mynd://signed-in?code=x");
 assert.equal(appIntentUrl({ code: "a-b_c" }), "intent://signed-in?code=a-b_c#Intent;scheme=mynd;package=app.mynd.android;end");
 assert.ok(appReturnPage({ code: "x" }).includes('href="intent://signed-in?code=x#Intent;scheme=mynd;package=app.mynd.android;end"'));
 assert.ok(!appReturnPage({ error: "<b>" }).includes("<b>"), "the page escapes what it shows");
+assert.equal(appIntentUrl({ result: "connected" }, "calendar"), "intent://calendar?result=connected#Intent;scheme=mynd;package=app.mynd.android;end");
 console.log("PASS app-sign-in: verifier-bound, expiring, tamper-proof codes; token never readable in the redirect.");

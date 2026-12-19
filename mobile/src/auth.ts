@@ -52,6 +52,18 @@ export async function signInWithToken(token: string): Promise<"ok" | "wrong" | "
   return "ok";
 }
 
+// Is the stored credential still good? Used when the vault page says it has no session.
+export async function checkSession(): Promise<"ok" | "rejected" | "offline"> {
+  const credential = await loadCredential();
+  if (!credential) return "rejected";
+  try {
+    const response = await fetch(`${API_BASE}/api/me`, { headers: headersFor(credential) });
+    return response.status === 401 ? "rejected" : response.ok ? "ok" : "offline";
+  } catch {
+    return "offline";
+  }
+}
+
 const signedOutListeners = new Set<() => void>();
 export function onSignedOut(listener: () => void): () => void {
   signedOutListeners.add(listener);
@@ -101,6 +113,25 @@ const RETURN_URL = "mynd://signed-in";
 // even though the link arrived; so the app also listens for the link itself. The verifier is kept in
 // SecureStore so that if Android restarted the app while the tab was open, the link still completes
 // sign-in at launch (resumeSignIn).
+// Opens a browser tab (Custom Tab) that finishes by handing back a mynd:// link, and returns that link,
+// or null if the tab was closed first. Android's auth tab can report "closed" before the link
+// arrives, so the app also listens for the link itself and waits briefly for it.
+export async function openAuthTab(url: string, returnUrl: string): Promise<string | null> {
+  let caught: string | null = null;
+  const subscription = Linking.addEventListener("url", ({ url: link }) => {
+    if (link.startsWith(returnUrl)) caught = link;
+  });
+  let returned: string | null = null;
+  try {
+    const result = await WebBrowser.openAuthSessionAsync(url, returnUrl);
+    if (result.type === "success") returned = result.url;
+    for (let i = 0; !returned && !caught && i < 20; i++) await new Promise((r) => setTimeout(r, 100));
+  } finally {
+    subscription.remove();
+  }
+  return returned ?? caught;
+}
+
 export async function signInWithGoogle(): Promise<GoogleResult> {
   const verifier = base64url(Crypto.getRandomBytes(32));
   const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier,
@@ -108,21 +139,7 @@ export async function signInWithGoogle(): Promise<GoogleResult> {
   const challenge = digest.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify({ verifier, at: Date.now() }));
 
-  let caught: string | null = null;
-  const subscription = Linking.addEventListener("url", ({ url }) => {
-    if (url.startsWith(RETURN_URL)) caught = url;
-  });
-  let returned: string | null = null;
-  try {
-    const result = await WebBrowser.openAuthSessionAsync(
-      `${API_BASE}/api/auth/google/start?app_challenge=${challenge}`, RETURN_URL);
-    if (result.type === "success") returned = result.url;
-    // The tab closed first: give the link a moment to arrive.
-    for (let i = 0; !returned && !caught && i < 20; i++) await new Promise((r) => setTimeout(r, 100));
-  } finally {
-    subscription.remove();
-  }
-  const url = returned ?? caught;
+  const url = await openAuthTab(`${API_BASE}/api/auth/google/start?app_challenge=${challenge}`, RETURN_URL);
   if (!url) return "cancelled";
   return completeSignIn(url);
 }

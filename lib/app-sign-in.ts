@@ -61,9 +61,14 @@ export function appRedirect(result: Record<string, string>): string {
 }
 
 // The same link as an Android intent URL, which Chrome opens in the named app.
-export function appIntentUrl(result: Record<string, string>): string {
-  return `intent://signed-in?${new URLSearchParams(result).toString()}#Intent;scheme=mynd;package=${APP_PACKAGE};end`;
+export function appIntentUrl(result: Record<string, string>, target: AppTarget = "signed-in"): string {
+  return `intent://${target}?${new URLSearchParams(result).toString()}#Intent;scheme=mynd;package=${APP_PACKAGE};end`;
 }
+
+// Where in the app a browser tab hands back to: sign-in, or the calendar consent (B7) started in the app.
+export type AppTarget = "signed-in" | "calendar";
+// Set when the calendar consent was started from the Android app, so its end returns to the app.
+export const APP_CALENDAR_COOKIE = "mynd_app_calendar";
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -71,10 +76,9 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 // last hop to our callback is script-driven, so a 303 to mynd:// can strand the sign-in tab. Instead
 // the callback serves this page: it tries to open the app at once and shows an "Open Mynd" button,
 // whose tap Chrome always honours. The code in it is useless without the phone's verifier.
-export function appReturnPage(result: Record<string, string>): string {
-  const intent = escapeHtml(appIntentUrl(result));
-  const ok = "code" in result;
-  const heading = ok ? "Signed in" : "Sign-in didn't finish";
+export function appReturnPage(result: Record<string, string>, target: AppTarget = "signed-in"): string {
+  const intent = escapeHtml(appIntentUrl(result, target));
+  const heading = target === "calendar" ? "Calendar" : "code" in result ? "Signed in" : "Sign-in didn't finish";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>Back to Mynd</title>
