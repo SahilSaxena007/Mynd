@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mynd",
     "slug": "mynd",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#F6F5F2",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "app.mynd.android",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#5B3FC4",
         "foregroundImage": "./assets/android-icon-foreground.png",
